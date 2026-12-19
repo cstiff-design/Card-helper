@@ -1884,5 +1884,97 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
     }
   })();
 </script>
+<script>
+  (function() {
+    var AUTO_RESET_KEY = 'smartSwipeAutoResets_v1';
+    var DATES_KEY = 'smartSwipeDates_v1';
+
+    var now = new Date();
+    var curYear = now.getFullYear();
+    var today = new Date(curYear, now.getMonth(), now.getDate());
+
+    var resetLog = {};
+    try {
+      resetLog = JSON.parse(localStorage.getItem(AUTO_RESET_KEY) || '{}');
+    } catch (e) {}
+
+    var changed = false;
+
+    // 1. Auto-reset Discover Q1-Q4 checkboxes on January 1 of every new calendar year
+    if (resetLog.discoverYear !== curYear) {
+      if (typeof resetLog.discoverYear === 'number') {
+        ['dc_q1', 'dc_q2', 'dc_q3', 'dc_q4'].forEach(function(k) {
+          var cb = document.querySelector('[data-perk="' + k + '"]');
+          if (cb && cb.checked) {
+            cb.checked = false;
+            cb.dispatchEvent(new Event('change'));
+          }
+        });
+      }
+      resetLog.discoverYear = curYear;
+      changed = true;
+    }
+
+    // 2. Helper to flip a card's annual perks back to AVAILABLE on/after its anniversary date
+    function checkAnniversaryReset(mdStr, logKey, perkKeys) {
+      if (!mdStr || mdStr.indexOf('-') === -1) return;
+      var parts = mdStr.split('-');
+      var m = (parts.length === 2 ? parseInt(parts[0], 10) : parseInt(parts[1], 10)) - 1;
+      var d = (parts.length === 2 ? parseInt(parts[1], 10) : parseInt(parts[2], 10));
+      if (isNaN(m) || isNaN(d)) return;
+
+      var thisYearAnniv = new Date(curYear, m, d);
+      var lastAnnivYear = (today >= thisYearAnniv) ? curYear : (curYear - 1);
+
+      if (resetLog[logKey] !== lastAnnivYear) {
+        if (typeof resetLog[logKey] === 'number') {
+          perkKeys.forEach(function(k) {
+            var cb = document.querySelector('[data-perk="' + k + '"]');
+            if (cb && !cb.checked) {
+              cb.checked = true;
+              cb.dispatchEvent(new Event('change'));
+            }
+          });
+        }
+        resetLog[logKey] = lastAnnivYear;
+        changed = true;
+      }
+    }
+
+    var savedDates = {};
+    try {
+      savedDates = JSON.parse(localStorage.getItem(DATES_KEY) || '{}');
+    } catch (e) {}
+
+    checkAnniversaryReset(savedDates.uaAnniv, 'uaLastResetYear', ['ua_h1', 'ua_h2', 'ua_club1', 'ua_club2']);
+    checkAnniversaryReset(savedDates.vxAnniv, 'vxLastResetYear', ['vx_300']);
+
+    if (changed) {
+      try {
+        localStorage.setItem(AUTO_RESET_KEY, JSON.stringify(resetLog));
+      } catch (e) {}
+    }
+
+    // Record the current cycle year whenever you pick/update a renewal date on the site
+    ['uaAnniv', 'vxAnniv'].forEach(function(field) {
+      var mSel = document.getElementById(field + '_m');
+      var dSel = document.getElementById(field + '_d');
+      function stampCurrentCycle() {
+        if (!mSel || !dSel || !mSel.value || !dSel.value) return;
+        var m = parseInt(mSel.value, 10) - 1;
+        var d = parseInt(dSel.value, 10);
+        var thisYearAnniv = new Date(curYear, m, d);
+        var logKey = (field === 'uaAnniv') ? 'uaLastResetYear' : 'vxLastResetYear';
+        try {
+          var log = JSON.parse(localStorage.getItem(AUTO_RESET_KEY) || '{}');
+          log[logKey] = (today >= thisYearAnniv) ? curYear : (curYear - 1);
+          localStorage.setItem(AUTO_RESET_KEY, JSON.stringify(log));
+        } catch (e) {}
+      }
+      if (mSel) mSel.addEventListener('change', stampCurrentCycle);
+      if (dSel) dSel.addEventListener('change', stampCurrentCycle);
+    });
+  })();
+</script>
 </body>
 </html>
