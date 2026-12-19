@@ -909,7 +909,8 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
               + '<div class="res-title">Book via Capital One Travel (Venture X)</div>'
               + '<div class="res-stats">' + Math.round(cost * 10).toLocaleString() + ' Miles Earned (10x on $' + cost.toLocaleString() + ')</div>'
               + '<div class="res-note">Capital One Travel (10x) beats United Hotels (5x) once credits are spent—unless chasing hotel elite nights by booking direct (2x).</div>';
-          } else if (type === 'legacy_flight') {
+          } 
+        }else if (type === 'legacy_flight') {
           var netFlight = hasCredit ? Math.max(0, cost - 300) : cost;
           out.className = 'result-box';
           out.innerHTML = '<div class="res-badge">Great Use of $300 Credit</div>'
