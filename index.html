@@ -417,7 +417,14 @@
       </div>
     </div>
   </div>
-
+<script>
+document.title = 'Smart Swipe & Travel';
+document.querySelector('h1').textContent = 'Smart Swipe & Travel';
+document.querySelector('[data-tab="credit"]').textContent = '2. Portal Credits';
+document.getElementById('cat').querySelector('optgroup[label*="Hotels"]').insertAdjacentHTML('afterbegin', '<option value="hotel_united_portal">Resort / Hotel: Booked via United Hotels (Prepaid)</option>');
+document.getElementById('hasCredit').parentElement.insertAdjacentHTML('afterend', '<label for="uaHotelCredits">United Explorer $50 Hotel Credits Left</label><select id="uaHotelCredits"><option value="2">2 unused ($100)</option><option value="1">1 unused ($50)</option><option value="0">0 unused ($0)</option></select>');
+document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('afterend', '<tr><td>Hotels (United Portal)</td><td><span class="pill p-ua">United Explorer</span></td><td>Prepaid United Hotels (5x miles + two $50 credits/yr; use after C1 $300 credit)</td></tr>');
+</script>
   <script>
     (function() {
       var STORAGE_KEY = 'cardTravelHelper_v5';
@@ -663,6 +670,45 @@
               score: 15
             }
           ];
+        } else if (cat === 'hotel_united_portal') {
+          var uaCredits = parseInt(document.getElementById('uaHotelCredits').value, 10) || 0;
+          var ok = (uaCredits > 0 && amt >= 50);
+          var netUa = ok ? (amt - 50) : amt;
+          var ua5Miles = Math.round(netUa * 5);
+
+          var uaBanner = ok
+            ? '<div class="credit-alert">'
+              + '<span>✓ $50 Hotel Credit Applies (' + uaCredits + ' left): Earns ' + ua5Miles.toLocaleString() + ' miles on net ' + fmtMoney(netUa) + '</span>'
+              + '<button type="button" class="btn-credit-used" data-action="mark-ua-credit-used">Mark $50 Used</button>'
+              + '</div>'
+            : '';
+
+          cards = [
+            {
+              cls: 'united',
+              badge: 'United Hotels (Prepaid)',
+              title: 'United Explorer Card',
+              stats: 'Earn ' + ua5Miles.toLocaleString() + ' United Miles (5x = ~' + fmtMoney(ua5Miles * 0.012) + ' val)' + (ok ? ' + $50 Back' : ''),
+              note: '3x portal + 2x card on prepaid "Pay Now" stays (no miles on the $50 refunded portion; forfeits hotel loyalty points & elite nights).' + uaBanner,
+              score: ok ? 100 : 75
+            },
+            {
+              cls: '',
+              badge: 'Alternative',
+              title: 'Capital One Venture X',
+              stats: 'Earn ' + vx2Miles.toLocaleString() + ' Venture Miles (2x = ' + fmtMoney(amt * 0.02) + ' baseline val)',
+              note: '2x inside United Hotels (or switch to Capital One Travel for 10x once your $50 credits are used).',
+              score: ok ? 50 : 100
+            },
+            {
+              cls: 'discover',
+              badge: 'General Spend',
+              title: 'Discover Card',
+              stats: 'Earn ' + fmtMoney(discCash) + ' Cash Back (' + discRateLabel + ')',
+              note: 'Earns 1% cash back unless hotels are an active 5% quarterly category.',
+              score: 15
+            }
+          ];
         } else if (cat === 'hotel_direct') {
           cards = [
             {
@@ -840,13 +886,30 @@
         document.getElementById('bagRow').style.display = (type === 'united_flight') ? 'flex' : 'none';
 
         if (type === 'resort') {
-          var netResort = hasCredit ? Math.max(0, cost - 300) : cost;
-          out.className = 'result-box';
-          out.innerHTML = '<div class="res-badge">Best Use of $300 Credit</div>'
-            + '<div class="res-title">Book via Capital One Travel (Venture X)</div>'
-            + '<div class="res-stats">' + (hasCredit ? '$300 Credit Used + ' : '') + Math.round(netResort * 10).toLocaleString() + ' Miles Earned (10x on $' + netResort.toLocaleString() + ')</div>'
-            + '<div class="res-note">Resorts are the #1 best place to burn your $300 Venture X credit: you lose zero airline perks and earn 10x on every dollar above $300.</div>';
-        } else if (type === 'legacy_flight') {
+          var uaCredits = parseInt(document.getElementById('uaHotelCredits').value, 10) || 0;
+          if (hasCredit) {
+            var netResort = Math.max(0, cost - 300);
+            out.className = 'result-box';
+            out.innerHTML = '<div class="res-badge">#1 Priority: $300 Venture X Credit</div>'
+              + '<div class="res-title">Book via Capital One Travel (Venture X)</div>'
+              + '<div class="res-stats">$300 Credit Used + ' + Math.round(netResort * 10).toLocaleString() + ' Miles Earned (10x on $' + netResort.toLocaleString() + ')</div>'
+              + '<div class="res-note">Burn your $300 Venture X credit first—you lose zero airline perks and earn 10x flexible miles on every dollar above $300.</div>';
+          } else if (uaCredits > 0 && cost >= 50) {
+            var netUaResort = cost - 50;
+            out.className = 'result-box united';
+            out.innerHTML = '<div class="res-badge">#2 Priority: $50 United Hotel Credit (' + uaCredits + ' Left)</div>'
+              + '<div class="res-title">Book Prepaid via United Hotels (United Explorer)</div>'
+              + '<div class="res-stats">$50 Credit Used + ' + Math.round(netUaResort * 5).toLocaleString() + ' United Miles (5x on $' + netUaResort.toLocaleString() + ')</div>'
+              + '<div class="res-note">Select "Pay Now" to trigger $50 back + 5x miles on the remaining balance (forfeits hotel points/elite nights).'
+              + (uaCredits === 2 && cost >= 100 ? ' <strong>Tip:</strong> Split a multi-night stay into two $50+ prepaid bookings to capture both $50 credits ($100 total).' : '')
+              + '</div>';
+          } else {
+            out.className = 'result-box';
+            out.innerHTML = '<div class="res-badge">All Portal Credits Used</div>'
+              + '<div class="res-title">Book via Capital One Travel (Venture X)</div>'
+              + '<div class="res-stats">' + Math.round(cost * 10).toLocaleString() + ' Miles Earned (10x on $' + cost.toLocaleString() + ')</div>'
+              + '<div class="res-note">Capital One Travel (10x) beats United Hotels (5x) once credits are spent—unless chasing hotel elite nights by booking direct (2x).</div>';
+          } else if (type === 'legacy_flight') {
           var netFlight = hasCredit ? Math.max(0, cost - 300) : cost;
           out.className = 'result-box';
           out.innerHTML = '<div class="res-badge">Great Use of $300 Credit</div>'
@@ -993,6 +1056,21 @@
           showToast('Invalid backup code');
         }
       });
+      document.getElementById('uaHotelCredits').addEventListener('change', function() {
+        calcCard();
+        calcCredit();
+      });
+
+      document.getElementById('picker-out').addEventListener('click', function(e) {
+        if (e.target && e.target.getAttribute('data-action') === 'mark-ua-credit-used') {
+          var sel = document.getElementById('uaHotelCredits');
+          var next = Math.max(0, (parseInt(sel.value, 10) || 0) - 1);
+          sel.value = String(next);
+          showToast('$50 United hotel credit marked used (' + next + ' left)');
+          calcCard();
+          calcCredit();
+        }
+      });
 
       // Initialize
       loadState();
@@ -1001,14 +1079,6 @@
       calcValue();
     })();
   </script>
-  <script>
-document.title = 'Smart Swipe & Travel';
-document.querySelector('h1').textContent = 'Smart Swipe & Travel';
-document.querySelector('[data-tab="credit"]').textContent = '2. Portal Credits';
-document.getElementById('cat').querySelector('optgroup[label*="Hotels"]').insertAdjacentHTML('afterbegin', '<option value="hotel_united_portal">Resort / Hotel: Booked via United Hotels (Prepaid)</option>');
-document.getElementById('hasCredit').parentElement.insertAdjacentHTML('afterend', '<label for="uaHotelCredits">United Explorer $50 Hotel Credits Left</label><select id="uaHotelCredits"><option value="2">2 unused ($100)</option><option value="1">1 unused ($50)</option><option value="0">0 unused ($0)</option></select>');
-document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('afterend', '<tr><td>Hotels (United Portal)</td><td><span class="pill p-ua">United Explorer</span></td><td>Prepaid United Hotels (5x miles + two $50 credits/yr; use after C1 $300 credit)</td></tr>');
-</script>
  <script>
   (function() {
     var PERKS_KEY = 'smartSwipePerks_v2';
