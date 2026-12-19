@@ -1226,10 +1226,10 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
       if (el) el.dispatchEvent(new Event('change'));
     }
 
-    // 1. Tab 5 -> Tab 2 Sync
+    // 1. Tab 5 -> Tab 2 Sync (Checked in Tab 5 = Available)
     if (vxCheckTab5 && vxCheckTab2) {
       vxCheckTab5.addEventListener('change', function() {
-        var desired = !vxCheckTab5.checked;
+        var desired = vxCheckTab5.checked;
         if (vxCheckTab2.checked !== desired) {
           vxCheckTab2.checked = desired;
           triggerChange(vxCheckTab2);
@@ -1239,8 +1239,8 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
 
     function syncUaFromTab5() {
       if (!uaSelectTab2 || !uaCheck1Tab5 || !uaCheck2Tab5) return;
-      var usedCount = (uaCheck1Tab5.checked ? 1 : 0) + (uaCheck2Tab5.checked ? 1 : 0);
-      var leftVal = String(Math.max(0, 2 - usedCount));
+      var availCount = (uaCheck1Tab5.checked ? 1 : 0) + (uaCheck2Tab5.checked ? 1 : 0);
+      var leftVal = String(Math.min(2, Math.max(0, availCount)));
       if (uaSelectTab2.value !== leftVal) {
         uaSelectTab2.value = leftVal;
         triggerChange(uaSelectTab2);
@@ -1253,16 +1253,16 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
     function syncTab5FromTab2() {
       var changed = false;
       if (vxCheckTab5 && vxCheckTab2) {
-        var vxUsed = !vxCheckTab2.checked;
-        if (vxCheckTab5.checked !== vxUsed) {
-          vxCheckTab5.checked = vxUsed;
+        var vxAvail = vxCheckTab2.checked;
+        if (vxCheckTab5.checked !== vxAvail) {
+          vxCheckTab5.checked = vxAvail;
           changed = true;
         }
       }
       if (uaSelectTab2 && uaCheck1Tab5 && uaCheck2Tab5) {
         var left = parseInt(uaSelectTab2.value, 10) || 0;
-        var c1 = left <= 1;
-        var c2 = left === 0;
+        var c1 = left >= 1;
+        var c2 = left === 2;
         if (uaCheck1Tab5.checked !== c1 || uaCheck2Tab5.checked !== c2) {
           uaCheck1Tab5.checked = c1;
           uaCheck2Tab5.checked = c2;
@@ -1288,8 +1288,8 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
     });
 
     // Keep Tab 2 aligned with Tab 5 on initial page load
-    if (vxCheckTab5 && vxCheckTab2 && vxCheckTab2.checked === vxCheckTab5.checked) {
-      vxCheckTab2.checked = !vxCheckTab5.checked;
+    if (vxCheckTab5 && vxCheckTab2 && vxCheckTab2.checked !== vxCheckTab5.checked) {
+      vxCheckTab2.checked = vxCheckTab5.checked;
       triggerChange(vxCheckTab2);
     }
     syncUaFromTab5();
@@ -1820,6 +1820,68 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
     });
 
     updateCombinedWallet('init');
+  })();
+</script>
+<script>
+  (function() {
+    var perksView = document.getElementById('view-perks');
+    if (!perksView) return;
+
+    // 1. Convert checkboxes into high-contrast AVAILABLE / USED tap pills
+    var allBoxes = perksView.querySelectorAll('input[type="checkbox"][data-perk]');
+    allBoxes.forEach(function(cb) {
+      var key = cb.getAttribute('data-perk');
+      var isQuarter = (key.indexOf('dc_q') === 0);
+
+      cb.style.display = 'none';
+      var pill = document.createElement('span');
+      pill.style.cssText = 'display:inline-block;padding:3px 9px;border-radius:99px;font-size:0.72rem;font-weight:800;letter-spacing:0.03em;cursor:pointer;user-select:none;flex-shrink:0;transition:all 0.15s;';
+      cb.parentNode.insertBefore(pill, cb.nextSibling);
+
+      var textSpan = pill.nextElementSibling;
+
+      function renderPill() {
+        var avail = cb.checked;
+        if (isQuarter) {
+          pill.textContent = avail ? '✓ ACTIVE' : 'ACTIVATE';
+          pill.style.background = avail ? '#16a34a' : '#ffedd5';
+          pill.style.color = avail ? '#ffffff' : '#9a3412';
+          pill.style.border = avail ? '1px solid #16a34a' : '1px solid #fdba74';
+          if (textSpan) textSpan.style.opacity = '1';
+        } else {
+          pill.textContent = avail ? 'AVAILABLE' : 'USED';
+          pill.style.background = avail ? '#dcfce7' : '#e2e8f0';
+          pill.style.color = avail ? '#166534' : '#64748b';
+          pill.style.border = avail ? '1px solid #86efac' : '1px solid #cbd5e1';
+          if (textSpan) {
+            textSpan.style.textDecoration = avail ? 'none' : 'line-through';
+            textSpan.style.opacity = avail ? '1' : '0.6';
+          }
+        }
+      }
+
+      cb.addEventListener('change', renderPill);
+      renderPill();
+    });
+
+    // 2. Make Reset button restore annual credits/passes to AVAILABLE (true) and clear Q1-Q4 (false)
+    var resetBtn = document.getElementById('resetAnnBtn') || document.getElementById('resetPerksBtn');
+    if (resetBtn) {
+      var cleanBtn = resetBtn.cloneNode(true);
+      resetBtn.parentNode.replaceChild(cleanBtn, resetBtn);
+      cleanBtn.addEventListener('click', function() {
+        allBoxes.forEach(function(cb) {
+          var isQtr = (cb.getAttribute('data-perk').indexOf('dc_q') === 0);
+          var targetState = !isQtr; // true (AVAILABLE) for annual perks, false (ACTIVATE) for Q1-Q4
+          if (cb.checked !== targetState) {
+            cb.checked = targetState;
+            cb.dispatchEvent(new Event('change'));
+          }
+        });
+        var t = document.getElementById('toast-5');
+        if (t) t.textContent = 'Annual perks restored to AVAILABLE & Q1–Q4 reset!';
+      });
+    }
   })();
 </script>
 </body>
