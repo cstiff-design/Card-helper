@@ -1671,14 +1671,14 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
     }
 
     // =========================================================
-    // 2. TAB 5: ON-SITE ANNIVERSARY DATE PICKERS & COUNTDOWN
+    // 2. TAB 5: MONTH & DAY ANNIVERSARY SELECTORS & COUNTDOWN
     // =========================================================
-    function calcCountdown(dateStr) {
-      if (!dateStr) return null;
-      var parts = dateStr.split('-');
-      if (parts.length !== 3) return null;
-      var month = parseInt(parts[1], 10) - 1;
-      var day = parseInt(parts[2], 10);
+    function calcCountdown(mdStr) {
+      if (!mdStr || mdStr.indexOf('-') === -1) return null;
+      var parts = mdStr.split('-');
+      var month = parseInt(parts[0], 10) - 1;
+      var day = parseInt(parts[1], 10);
+      if (isNaN(month) || isNaN(day)) return null;
 
       var now = new Date();
       var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1687,35 +1687,49 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
         nextReset = new Date(today.getFullYear() + 1, month, day);
       }
       var diffDays = Math.round((nextReset - today) / 86400000);
-      var label = nextReset.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      var label = nextReset.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
       return { days: diffDays, label: label };
     }
 
-    function attachAnniversaryWidget(cardBox, storageKeyField, inputId) {
-      if (!cardBox) return;
+    function attachAnniversaryWidget(cardBox, storageKeyField, prefixId) {
+      if (!cardBox || document.getElementById(prefixId + '_m')) return;
       var badge = cardBox.querySelector('.pill');
       if (!badge) return;
 
       badge.insertAdjacentHTML(
         'afterend',
-        '<span id="' + inputId + '_badge" style="float:right;font-size:0.74rem;font-weight:700;padding:3px 8px;border-radius:99px;background:#e2e8f0;color:#334155;">Set Renewal Date ↓</span>'
+        '<span id="' + prefixId + '_badge" style="float:right;font-size:0.74rem;font-weight:700;padding:3px 8px;border-radius:99px;background:#e2e8f0;color:#334155;">Set Renewal ↓</span>'
       );
+
+      var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      var mOpts = '<option value="">Month</option>' + months.map(function(m, idx) {
+        return '<option value="' + (idx + 1) + '">' + m + '</option>';
+      }).join('');
+      var dOpts = '<option value="">Day</option>';
+      for (var d = 1; d <= 31; d++) {
+        dOpts += '<option value="' + d + '">' + d + '</option>';
+      }
 
       cardBox.insertAdjacentHTML(
         'beforeend',
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:0.8rem;">' +
-          '<label for="' + inputId + '" style="margin:0;font-weight:600;color:#475569;">Cardmember Anniversary:</label>' +
-          '<input type="date" id="' + inputId + '" style="width:auto;padding:5px 8px;font-size:0.82rem;border:1px solid #cbd5e1;border-radius:6px;" />' +
+          '<span style="font-weight:600;color:#475569;">Card Anniversary:</span>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<select id="' + prefixId + '_m" style="width:auto;padding:5px 8px;font-size:0.82rem;">' + mOpts + '</select>' +
+            '<select id="' + prefixId + '_d" style="width:auto;padding:5px 8px;font-size:0.82rem;">' + dOpts + '</select>' +
+          '</div>' +
         '</div>'
       );
 
-      var inputEl = document.getElementById(inputId);
-      var statusBadge = document.getElementById(inputId + '_badge');
+      var mSel = document.getElementById(prefixId + '_m');
+      var dSel = document.getElementById(prefixId + '_d');
+      var statusBadge = document.getElementById(prefixId + '_badge');
 
       function updateDisplay() {
-        var info = calcCountdown(inputEl.value);
+        var md = (mSel.value && dSel.value) ? (mSel.value + '-' + dSel.value) : '';
+        var info = calcCountdown(md);
         if (!info) {
-          statusBadge.textContent = 'Set Renewal Date ↓';
+          statusBadge.textContent = 'Set Renewal ↓';
           statusBadge.style.background = '#e2e8f0';
           statusBadge.style.color = '#334155';
           return;
@@ -1732,22 +1746,36 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
 
       try {
         var saved = JSON.parse(localStorage.getItem(DATES_KEY) || '{}');
-        if (saved[storageKeyField]) inputEl.value = saved[storageKeyField];
+        if (saved[storageKeyField]) {
+          var p = saved[storageKeyField].split('-');
+          // Handles both new "M-D" format and any previous "YYYY-MM-DD" saved date
+          if (p.length === 2) {
+            mSel.value = String(parseInt(p[0], 10));
+            dSel.value = String(parseInt(p[1], 10));
+          } else if (p.length === 3) {
+            mSel.value = String(parseInt(p[1], 10));
+            dSel.value = String(parseInt(p[2], 10));
+          }
+        }
       } catch (e) {}
       updateDisplay();
 
-      inputEl.addEventListener('change', function() {
+      function saveMd() {
+        var md = (mSel.value && dSel.value) ? (mSel.value + '-' + dSel.value) : '';
         try {
           var saved = JSON.parse(localStorage.getItem(DATES_KEY) || '{}');
-          saved[storageKeyField] = inputEl.value;
+          saved[storageKeyField] = md;
           localStorage.setItem(DATES_KEY, JSON.stringify(saved));
         } catch (e) {}
         updateDisplay();
-      });
+      }
+
+      mSel.addEventListener('change', saveMd);
+      dSel.addEventListener('change', saveMd);
     }
 
-    attachAnniversaryWidget(document.querySelector('#view-perks .result-box.united'), 'uaAnniv', 'uaAnnivInput');
-    attachAnniversaryWidget(document.querySelector('#view-perks .result-box:not(.discover):not(.united)'), 'vxAnniv', 'vxAnnivInput');
+    attachAnniversaryWidget(document.querySelector('#view-perks .result-box.united'), 'uaAnniv', 'uaAnniv');
+    attachAnniversaryWidget(document.querySelector('#view-perks .result-box:not(.discover):not(.united)'), 'vxAnniv', 'vxAnniv');
   })();
 </script>
 </body>
