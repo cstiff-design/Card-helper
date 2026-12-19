@@ -1730,5 +1730,97 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
     renderEverydayResult();
   })();
 </script>
+<script>
+  (function() {
+    // 1. Register True Airplane-Mode Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(function() {});
+    }
+
+    // 2. Add Combined Points & Star Alliance Pool Summary to Tab 3 ("3. Value")
+    var valueView = document.getElementById('view-value');
+    var ptsInput = document.getElementById('pts');
+    var progSelect = document.getElementById('prog');
+    if (!valueView || !ptsInput || !progSelect) return;
+
+    var BAL_KEY = 'smartSwipeBalances_v1';
+    var bals = { vx: 75000, ua: 50000 };
+    try {
+      var saved = JSON.parse(localStorage.getItem(BAL_KEY) || '{}');
+      if (typeof saved.vx === 'number') bals.vx = saved.vx;
+      if (typeof saved.ua === 'number') bals.ua = saved.ua;
+    } catch (e) {}
+
+    // Keep both balances saved as you switch between Venture and United
+    if (progSelect.value === 'vx') bals.vx = Math.max(0, parseFloat(ptsInput.value) || 0);
+    if (progSelect.value === 'ua') bals.ua = Math.max(0, parseFloat(ptsInput.value) || 0);
+
+    var routeLabel = document.querySelector('label[for="routeSelect"]');
+    var targetAnchor = routeLabel || document.getElementById('value-out');
+
+    targetAnchor.insertAdjacentHTML(
+      'beforebegin',
+      '<div class="result-box" style="background:#f8fafc;border-left-color:#16a34a;margin-top:10px;">' +
+        '<span class="res-badge rank-tag-1">Combined Travel Wallet</span>' +
+        '<span class="res-badge" id="offlineBadge">Offline Ready</span>' +
+        '<div class="row-2" style="margin-top:6px;">' +
+          '<div>' +
+            '<label for="vxBalBox" style="margin:2px 0 4px;font-size:0.78rem;">Venture Miles</label>' +
+            '<input type="number" id="vxBalBox" value="' + bals.vx + '" min="0" step="500" inputmode="numeric" style="padding:8px;font-size:0.92rem;" />' +
+          '</div>' +
+          '<div>' +
+            '<label for="uaBalBox" style="margin:2px 0 4px;font-size:0.78rem;">United Miles</label>' +
+            '<input type="number" id="uaBalBox" value="' + bals.ua + '" min="0" step="500" inputmode="numeric" style="padding:8px;font-size:0.92rem;" />' +
+          '</div>' +
+        '</div>' +
+        '<div class="res-stats" id="combinedTotalStats" style="margin-top:8px;color:#166534;"></div>' +
+        '<div class="res-note" id="combinedPoolNote"></div>' +
+      '</div>'
+    );
+
+    var vxBox = document.getElementById('vxBalBox');
+    var uaBox = document.getElementById('uaBalBox');
+
+    function updateCombinedWallet(source) {
+      if (source === 'main') {
+        var cur = Math.max(0, parseFloat(ptsInput.value) || 0);
+        if (progSelect.value === 'vx') vxBox.value = cur;
+        else uaBox.value = cur;
+      }
+
+      var vx = Math.max(0, parseFloat(vxBox.value) || 0);
+      var ua = Math.max(0, parseFloat(uaBox.value) || 0);
+
+      // Sync active program's balance back into the main pts input
+      if (source === 'box') {
+        ptsInput.value = (progSelect.value === 'vx') ? vx : ua;
+        ptsInput.dispatchEvent(new Event('input'));
+      }
+
+      try {
+        localStorage.setItem(BAL_KEY, JSON.stringify({ vx: vx, ua: ua }));
+      } catch (e) {}
+
+      var floorVal = (vx * 0.01) + (ua * 0.012);
+      var sweetVal = (vx * 0.018) + (ua * 0.017);
+      var starPool = vx + ua;
+
+      document.getElementById('combinedTotalStats').textContent =
+        'Total Value: $' + Math.round(floorVal).toLocaleString() + ' baseline – $' + Math.round(sweetVal).toLocaleString() + ' sweet spots';
+      document.getElementById('combinedPoolNote').innerHTML =
+        '<strong>Star Alliance / United Pool:</strong> <strong>' + starPool.toLocaleString() + ' combined miles</strong> (Venture Miles transfer 1:1 to Aeroplan &amp; Turkish to book United flights alongside your United balance).';
+    }
+
+    vxBox.addEventListener('input', function() { updateCombinedWallet('box'); });
+    uaBox.addEventListener('input', function() { updateCombinedWallet('box'); });
+    ptsInput.addEventListener('input', function() { updateCombinedWallet('main'); });
+    progSelect.addEventListener('change', function() {
+      ptsInput.value = (progSelect.value === 'vx') ? vxBox.value : uaBox.value;
+      ptsInput.dispatchEvent(new Event('input'));
+    });
+
+    updateCombinedWallet('init');
+  })();
+</script>
 </body>
 </html>
