@@ -1864,22 +1864,22 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
       renderPill();
     });
 
-    // 2. Make Reset button restore annual credits/passes to AVAILABLE (true) and clear Q1-Q4 (false)
+    // 2. Make Reset button ONLY clear Discover Q1-Q4 categories
     var resetBtn = document.getElementById('resetAnnBtn') || document.getElementById('resetPerksBtn');
     if (resetBtn) {
       var cleanBtn = resetBtn.cloneNode(true);
+      cleanBtn.textContent = 'Reset Discover Q1–Q4';
       resetBtn.parentNode.replaceChild(cleanBtn, resetBtn);
       cleanBtn.addEventListener('click', function() {
-        allBoxes.forEach(function(cb) {
-          var isQtr = (cb.getAttribute('data-perk').indexOf('dc_q') === 0);
-          var targetState = !isQtr; // true (AVAILABLE) for annual perks, false (ACTIVATE) for Q1-Q4
-          if (cb.checked !== targetState) {
-            cb.checked = targetState;
+        ['dc_q1', 'dc_q2', 'dc_q3', 'dc_q4'].forEach(function(key) {
+          var cb = document.querySelector('[data-perk="' + key + '"]');
+          if (cb && cb.checked) {
+            cb.checked = false;
             cb.dispatchEvent(new Event('change'));
           }
         });
         var t = document.getElementById('toast-5');
-        if (t) t.textContent = 'Annual perks restored to AVAILABLE & Q1–Q4 reset!';
+        if (t) t.textContent = 'Discover Q1–Q4 categories reset!';
       });
     }
   })();
