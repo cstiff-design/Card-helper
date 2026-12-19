@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1e3a8a" />
-  <title>Card &amp; Travel Helper</title>
+  <title>Smart Swipe &amp; Travel</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -228,7 +228,7 @@
 </head>
 <body>
   <div class="app">
-    <h1>My Card &amp; Travel Helper</h1>
+    <h1>Smart Swipe &amp; Travel</h1>
 
     <div class="tabs" role="tablist">
       <button type="button" role="tab" aria-selected="true" class="tab active" data-tab="picker">1. Which Card?</button>
@@ -284,7 +284,7 @@
       <div class="saved-toast" id="toast-1"></div>
     </div>
 
-    <!-- TAB 2: $300 CREDIT -->
+    <!-- TAB 2: Portal Credits -->
     <div id="view-credit" class="hidden">
       <label for="tripType">What are you booking?</label>
       <select id="tripType">
@@ -300,6 +300,13 @@
         <input type="checkbox" id="hasCredit" checked />
         <span>I still have my $300 Venture X portal credit unused</span>
       </label>
+
+      <label for="uaHotelCredits">United Explorer $50 Hotel Credits Unused</label>
+      <select id="uaHotelCredits">
+        <option value="2">2 credits left ($100 total)</option>
+        <option value="1">1 credit left ($50 total)</option>
+        <option value="0">0 credits left ($0)</option>
+      </select>
 
       <label class="check-row" id="bagRow">
         <input type="checkbox" id="checkBag" checked />
@@ -362,6 +369,11 @@
             <td>Capital One Travel (10x + use $300 credit here first)</td>
           </tr>
           <tr>
+            <td>Hotels (United Portal)</td>
+            <td><span class="pill p-ua">United Explorer</span></td>
+            <td>Prepaid United Hotels (5x miles + two $50 credits/yr; use after C1 $300 credit)</td>
+          </tr>
+          <tr>
             <td>Hotels (Direct)</td>
             <td><span class="pill p-vx">Venture X</span></td>
             <td>2x flexible miles while keeping hotel loyalty points</td>
@@ -391,6 +403,7 @@
 
       <div class="tip-card">
         <strong>United Explorer Annual Spend Milestones:</strong><br/>
+        • <strong>$100/yr Hotel Credit:</strong> Up to two $50 statement credits on prepaid United Hotels stays ($50+ each; no spend minimum required).<br/>
         • <strong>$10,000/yr spend:</strong> Unlocks a $100 United TravelBank credit.<br/>
         • <strong>$20,000/yr spend:</strong> Unlocks a 10,000-mile award flight discount.<br/>
         <em>Rule of thumb:</em> Only chase these if you are already close via United flights—otherwise Venture X 2x flexible miles beats 1x–2x United miles.
@@ -437,6 +450,7 @@
       function getStateObj() {
         return {
           hasCredit: document.getElementById('hasCredit').checked,
+          uaHotelCredits: parseInt(document.getElementById('uaHotelCredits').value, 10) || 0,
           checkBag: document.getElementById('checkBag').checked,
           discUsed: Math.min(1500, numVal('discUsed')),
           discNote: document.getElementById('discNoteInput').value || '',
@@ -448,6 +462,7 @@
       function applyStateObj(saved) {
         if (!saved || typeof saved !== 'object') return;
         if (typeof saved.hasCredit === 'boolean') document.getElementById('hasCredit').checked = saved.hasCredit;
+        if (typeof saved.uaHotelCredits === 'number') document.getElementById('uaHotelCredits').value = String(Math.min(2, Math.max(0, saved.uaHotelCredits)));
         if (typeof saved.checkBag === 'boolean') document.getElementById('checkBag').checked = saved.checkBag;
         if (typeof saved.discUsed === 'number') document.getElementById('discUsed').value = Math.min(1500, Math.max(0, saved.discUsed));
         if (typeof saved.discNote === 'string') document.getElementById('discNoteInput').value = saved.discNote;
@@ -654,6 +669,50 @@
               score: 15
             }
           ];
+         } else if (cat === 'hotel_united_portal') {
+          var uaCredits = parseInt(document.getElementById('uaHotelCredits').value, 10) || 0;
+          var creditApplies = (uaCredits > 0 && amt >= 50);
+          var netUaAmt = creditApplies ? (amt - 50) : amt;
+          var ua5Miles = Math.round(netUaAmt * 5);
+
+          var uaBanner = creditApplies
+            ? '<div class="credit-alert">'
+              + '<span>✓ $50 Hotel Credit Applies (' + uaCredits + ' left): Earns ' + ua5Miles.toLocaleString() + ' miles on net ' + fmtMoney(netUaAmt) + '</span>'
+              + '<button type="button" class="btn-credit-used" data-action="mark-ua-credit-used">Mark $50 Used</button>'
+              + '</div>'
+            : (uaCredits > 0 && amt < 50
+              ? '<div class="credit-alert" style="background:#fef3c7;color:#92400e;">Stay must be $50+ to trigger your $50 Explorer hotel credit.</div>'
+              : '');
+
+          cards = [
+            {
+              cls: 'united',
+              badge: 'United Hotels (Prepaid)',
+              title: 'United Explorer Card',
+              stats: 'Earn ' + ua5Miles.toLocaleString() + ' United Miles (5x = ~' + fmtMoney(ua5Miles * 0.012) + ' val)' + (creditApplies ? ' + $50 Back' : ''),
+              note: '3x portal + 2x card on prepaid "Pay Now" stays (no miles earned on the $50 refunded portion). Note: forfeits hotel loyalty points & elite nights.' + uaBanner,
+              score: creditApplies ? 100 : 75
+            },
+            {
+              cls: '',
+              badge: 'Portal / Direct Alternative',
+              title: 'Capital One Venture X',
+              stats: 'Earn ' + vx2Miles.toLocaleString() + ' Venture Miles (2x = ' + fmtMoney(amt * 0.02) + ' baseline val)',
+              note: creditApplies
+                ? 'Drops to 2x if used inside United Hotels. (Note: Capital One Travel earns 10x if you book through C1 instead.)'
+                : 'With your $50 United credits used up, Capital One Travel (10x) or booking direct with Venture X (2x + hotel points) usually beats United Hotels.',
+              score: creditApplies ? 50 : 100
+            },
+            {
+              cls: 'discover',
+              badge: 'General Spend',
+              title: 'Discover Card',
+              stats: 'Earn ' + fmtMoney(discCash) + ' Cash Back (' + discRateLabel + ')',
+              note: 'Earns 1% cash back unless hotels are an active 5% quarterly category.',
+              score: 15
+            }
+          ];
+
         } else if (cat === 'hotel_direct') {
           cards = [
             {
@@ -837,6 +896,7 @@
             + '<div class="res-title">Book via Capital One Travel (Venture X)</div>'
             + '<div class="res-stats">' + (hasCredit ? '$300 Credit Used + ' : '') + Math.round(netResort * 10).toLocaleString() + ' Miles Earned (10x on $' + netResort.toLocaleString() + ')</div>'
             + '<div class="res-note">Resorts are the #1 best place to burn your $300 Venture X credit: you lose zero airline perks and earn 10x on every dollar above $300.</div>';
+        }
         } else if (type === 'legacy_flight') {
           var netFlight = hasCredit ? Math.max(0, cost - 300) : cost;
           out.className = 'result-box';
@@ -928,13 +988,30 @@
       });
 
       document.getElementById('picker-out').addEventListener('click', function(e) {
-        if (e.target && e.target.getAttribute('data-action') === 'mark-credit-used') {
+        if (!e.target) return;
+        var action = e.target.getAttribute('data-action');
+        if (action === 'mark-credit-used') {
           document.getElementById('hasCredit').checked = false;
           saveState('$300 Venture X credit marked as used');
           calcCard();
           calcCredit();
+        } else if (action === 'mark-ua-credit-used') {
+          var sel = document.getElementById('uaHotelCredits');
+          var cur = parseInt(sel.value, 10) || 0;
+          var next = Math.max(0, cur - 1);
+          sel.value = String(next);
+          saveState('$50 United hotel credit marked used (' + next + ' left)');
+          calcCard();
+          calcCredit();
         }
       });
+
+      document.getElementById('uaHotelCredits').addEventListener('change', function() {
+        saveState();
+        calcCard();
+        calcCredit();
+      });
+
 
       document.getElementById('tripType').addEventListener('change', calcCredit);
       document.getElementById('tripCost').addEventListener('input', calcCredit);
