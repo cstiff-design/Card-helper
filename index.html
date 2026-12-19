@@ -1009,5 +1009,130 @@ document.getElementById('cat').querySelector('optgroup[label*="Hotels"]').insert
 document.getElementById('hasCredit').parentElement.insertAdjacentHTML('afterend', '<label for="uaHotelCredits">United Explorer $50 Hotel Credits Left</label><select id="uaHotelCredits"><option value="2">2 unused ($100)</option><option value="1">1 unused ($50)</option><option value="0">0 unused ($0)</option></select>');
 document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('afterend', '<tr><td>Hotels (United Portal)</td><td><span class="pill p-ua">United Explorer</span></td><td>Prepaid United Hotels (5x miles + two $50 credits/yr; use after C1 $300 credit)</td></tr>');
 </script>
+ <script>
+  (function() {
+    var PERKS_KEY = 'smartSwipePerks_v2';
+
+    // 1. Compact 5-tab mobile labels
+    var labels = ['1. Card', '2. Credits', '3. Value', '4. Sheet', '5. Perks'];
+    var tabBar = document.querySelector('.tabs');
+    tabBar.insertAdjacentHTML(
+      'beforeend',
+      '<button type="button" role="tab" aria-selected="false" class="tab" data-tab="perks">5. Perks</button>'
+    );
+    var allTabs = tabBar.querySelectorAll('.tab');
+    for (var i = 0; i < allTabs.length; i++) {
+      if (labels[i]) allTabs[i].textContent = labels[i];
+    }
+
+    // 2. Focused quick-glance layout grouped by Card & frequency
+    var perksHtml =
+      '<div id="view-perks" class="hidden">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+          '<span style="font-size:0.82rem;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.04em;">Perks &amp; Reset Checklist</span>' +
+          '<button type="button" class="btn-sm btn-outline" id="resetPerksBtn" style="padding:5px 9px;font-size:0.74rem;">Reset Checks</button>' +
+        '</div>' +
+
+        // DISCOVER (Quarterly checkboxes + Ongoing bullets)
+        '<div class="result-box discover" style="margin-top:8px;">' +
+          '<span class="pill p-dc" style="margin-bottom:6px;">Discover it Cash Back</span>' +
+          '<div class="res-note" style="margin-top:4px;"><strong>Quarterly (Q1–Q4):</strong> Activate 5% Categories before spending ($1,500/qtr cap; Q1 2027 is Grocery Stores, Home Improvement &amp; Dept. Stores):</div>' +
+          '<div style="display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 8px;">' +
+            '<label class="check-row" style="margin-top:0;"><input type="checkbox" data-perk="dc_q1" /><span><strong>Q1</strong></span></label>' +
+            '<label class="check-row" style="margin-top:0;"><input type="checkbox" data-perk="dc_q2" /><span><strong>Q2</strong></span></label>' +
+            '<label class="check-row" style="margin-top:0;"><input type="checkbox" data-perk="dc_q3" /><span><strong>Q3</strong></span></label>' +
+            '<label class="check-row" style="margin-top:0;"><input type="checkbox" data-perk="dc_q4" /><span><strong>Q4</strong></span></label>' +
+          '</div>' +
+          '<div class="res-note">' +
+            '• <strong>Ongoing:</strong> Redeem for Discounted Gift Cards (5%–20% bonus value in portal).<br/>' +
+            '• <strong>Ongoing:</strong> Capital One Café Discount (50% off handcrafted drinks with Discover).<br/>' +
+            '• <strong>Ongoing:</strong> Free FICO Score &amp; SSN/dark web alerts in app.' +
+          '</div>' +
+        '</div>' +
+
+        // UNITED EXPLORER (Anniversary checkboxes + Calendar-year & 4-yr bullets)
+        '<div class="result-box united">' +
+          '<span class="pill p-ua" style="margin-bottom:6px;">United Explorer</span>' +
+          '<label class="check-row" style="margin-top:6px;"><input type="checkbox" data-perk="ua_h1" /><span><strong>Anniversary:</strong> $50 Hotel Credit #1 — Prepaid stay ($50+) via United Hotels.</span></label>' +
+          '<label class="check-row"><input type="checkbox" data-perk="ua_h2" /><span><strong>Anniversary:</strong> $50 Hotel Credit #2 — Second prepaid stay ($50+) via United Hotels.</span></label>' +
+          '<label class="check-row"><input type="checkbox" data-perk="ua_club" /><span><strong>Anniversary:</strong> 2 United Club Passes — Auto-added to United app Wallet (must fly United/partner).</span></label>' +
+          '<div class="res-note" style="margin-top:10px;border-top:1px solid #e2e8f0;padding-top:8px;">' +
+            '• <strong>Calendar Year (Jan 1–Dec 31):</strong> $10k spend → $100 TravelBank credit; $20k spend → 10k-mile award discount <em>(only chase if already close via United flights)</em>.<br/>' +
+            '• <strong>Every 4 Years:</strong> Global Entry / TSA PreCheck / NEXUS (up to $120) — use for yourself or a partner/friend.' +
+          '</div>' +
+        '</div>' +
+
+        // CAPITAL ONE VENTURE X (Anniversary checkbox + Ongoing/4-yr bullets)
+        '<div class="result-box">' +
+          '<span class="pill p-vx" style="margin-bottom:6px;">Capital One Venture X</span>' +
+          '<label class="check-row" style="margin-top:6px;"><input type="checkbox" data-perk="vx_300" /><span><strong>Anniversary:</strong> $300 Travel Credit — Book any hotel, flight, or rental car in Capital One Travel.</span></label>' +
+          '<div class="res-note" style="margin-top:10px;border-top:1px solid #dbeafe;padding-top:8px;">' +
+            '• <strong>Anniversary (Auto):</strong> 10,000 Anniversary Miles auto-deposit after renewal ($100+ value).<br/>' +
+            '• <strong>Every 4 Years:</strong> Global Entry / TSA PreCheck / NEXUS (up to $120) — use second card for yourself or a partner/friend.<br/>' +
+            '• <strong>Ongoing:</strong> Unlimited Capital One Lounge &amp; Priority Pass access (enroll once).' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="saved-toast" id="toast-5"></div>' +
+      '</div>';
+
+    document.getElementById('view-sheet').insertAdjacentHTML('afterend', perksHtml);
+
+    // 3. 5-tab navigation
+    var tabNames = ['picker', 'credit', 'value', 'sheet', 'perks'];
+    allTabs.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var target = btn.getAttribute('data-tab');
+        for (var j = 0; j < tabNames.length; j++) {
+          var v = document.getElementById('view-' + tabNames[j]);
+          if (v) v.classList.toggle('hidden', tabNames[j] !== target);
+        }
+        allTabs.forEach(function(b) {
+          var active = (b === btn);
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+      });
+    });
+
+    // 4. Save & reset checkboxes in localStorage
+    var boxes = document.querySelectorAll('#view-perks input[type="checkbox"]');
+    function loadPerks() {
+      try {
+        var saved = JSON.parse(localStorage.getItem(PERKS_KEY) || '{}');
+        boxes.forEach(function(cb) {
+          cb.checked = !!saved[cb.getAttribute('data-perk')];
+        });
+      } catch (e) {}
+    }
+
+    function savePerks(msg) {
+      try {
+        var data = {};
+        boxes.forEach(function(cb) {
+          data[cb.getAttribute('data-perk')] = cb.checked;
+        });
+        localStorage.setItem(PERKS_KEY, JSON.stringify(data));
+        var t = document.getElementById('toast-5');
+        if (t) {
+          t.textContent = msg || 'Saved on device';
+          clearTimeout(t._t);
+          t._t = setTimeout(function() { t.textContent = ''; }, 2000);
+        }
+      } catch (e) {}
+    }
+
+    boxes.forEach(function(cb) {
+      cb.addEventListener('change', function() { savePerks(); });
+    });
+
+    document.getElementById('resetPerksBtn').addEventListener('click', function() {
+      boxes.forEach(function(cb) { cb.checked = false; });
+      savePerks('Checkboxes reset');
+    });
+
+    loadPerks();
+  })();
+</script> 
 </body>
 </html>
