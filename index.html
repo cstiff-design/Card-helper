@@ -991,5 +991,13 @@
       calcValue();
     })();
   </script>
+  <script>
+document.title = 'Smart Swipe & Travel';
+document.querySelector('h1').textContent = 'Smart Swipe & Travel';
+document.querySelector('[data-tab="credit"]').textContent = '2. Portal Credits';
+document.getElementById('cat').querySelector('optgroup[label*="Hotels"]').insertAdjacentHTML('afterbegin', '<option value="hotel_united_portal">Resort / Hotel: Booked via United Hotels (Prepaid)</option>');
+document.getElementById('hasCredit').parentElement.insertAdjacentHTML('afterend', '<label for="uaHotelCredits">United Explorer $50 Hotel Credits Left</label><select id="uaHotelCredits"><option value="2">2 unused ($100)</option><option value="1">1 unused ($50)</option><option value="0">0 unused ($0)</option></select>');
+document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('afterend', '<tr><td>Hotels (United Portal)</td><td><span class="pill p-ua">United Explorer</span></td><td>Prepaid United Hotels (5x miles + two $50 credits/yr; use after C1 $300 credit)</td></tr>');
+</script>
 </body>
 </html>
