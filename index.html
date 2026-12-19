@@ -1206,5 +1206,123 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
     loadPerks();
   })();
 </script> 
+<script>
+  (function() {
+    var PERKS_KEY = 'smartSwipePerks_v2';
+    var vxCheckTab2 = document.getElementById('hasCredit');
+    var uaSelectTab2 = document.getElementById('uaHotelCredits');
+    var vxCheckTab5 = document.querySelector('[data-perk="vx_300"]');
+    var uaCheck1Tab5 = document.querySelector('[data-perk="ua_h1"]');
+    var uaCheck2Tab5 = document.querySelector('[data-perk="ua_h2"]');
+
+    function triggerChange(el) {
+      if (el) el.dispatchEvent(new Event('change'));
+    }
+
+    // 1. Tab 5 -> Tab 2 Sync
+    if (vxCheckTab5 && vxCheckTab2) {
+      vxCheckTab5.addEventListener('change', function() {
+        var desired = !vxCheckTab5.checked;
+        if (vxCheckTab2.checked !== desired) {
+          vxCheckTab2.checked = desired;
+          triggerChange(vxCheckTab2);
+        }
+      });
+    }
+
+    function syncUaFromTab5() {
+      if (!uaSelectTab2 || !uaCheck1Tab5 || !uaCheck2Tab5) return;
+      var usedCount = (uaCheck1Tab5.checked ? 1 : 0) + (uaCheck2Tab5.checked ? 1 : 0);
+      var leftVal = String(Math.max(0, 2 - usedCount));
+      if (uaSelectTab2.value !== leftVal) {
+        uaSelectTab2.value = leftVal;
+        triggerChange(uaSelectTab2);
+      }
+    }
+    if (uaCheck1Tab5) uaCheck1Tab5.addEventListener('change', syncUaFromTab5);
+    if (uaCheck2Tab5) uaCheck2Tab5.addEventListener('change', syncUaFromTab5);
+
+    // 2. Tab 2 (and Tab 1 "Mark Used" buttons) -> Tab 5 Sync
+    function syncTab5FromTab2() {
+      var changed = false;
+      if (vxCheckTab5 && vxCheckTab2) {
+        var vxUsed = !vxCheckTab2.checked;
+        if (vxCheckTab5.checked !== vxUsed) {
+          vxCheckTab5.checked = vxUsed;
+          changed = true;
+        }
+      }
+      if (uaSelectTab2 && uaCheck1Tab5 && uaCheck2Tab5) {
+        var left = parseInt(uaSelectTab2.value, 10) || 0;
+        var c1 = left <= 1;
+        var c2 = left === 0;
+        if (uaCheck1Tab5.checked !== c1 || uaCheck2Tab5.checked !== c2) {
+          uaCheck1Tab5.checked = c1;
+          uaCheck2Tab5.checked = c2;
+          changed = true;
+        }
+      }
+      if (changed) {
+        var data = {};
+        document.querySelectorAll('#view-perks input[type="checkbox"]').forEach(function(cb) {
+          data[cb.getAttribute('data-perk')] = cb.checked;
+        });
+        try { localStorage.setItem(PERKS_KEY, JSON.stringify(data)); } catch (e) {}
+      }
+    }
+
+    if (vxCheckTab2) vxCheckTab2.addEventListener('change', syncTab5FromTab2);
+    if (uaSelectTab2) uaSelectTab2.addEventListener('change', syncTab5FromTab2);
+    document.getElementById('picker-out').addEventListener('click', function(e) {
+      var act = e.target && e.target.getAttribute('data-action');
+      if (act === 'mark-credit-used' || act === 'mark-ua-credit-used') {
+        setTimeout(syncTab5FromTab2, 0);
+      }
+    });
+
+    // Keep Tab 2 aligned with Tab 5 on initial page load
+    if (vxCheckTab5 && vxCheckTab2 && vxCheckTab2.checked === vxCheckTab5.checked) {
+      vxCheckTab2.checked = !vxCheckTab5.checked;
+      triggerChange(vxCheckTab2);
+    }
+    syncUaFromTab5();
+
+    // 3. Include Tab 5 Perks & uaHotelCredits in Backup / Restore
+    var oldExport = document.getElementById('exportBtn');
+    var newExport = oldExport.cloneNode(true);
+    oldExport.parentNode.replaceChild(newExport, oldExport);
+    newExport.addEventListener('click', function() {
+      var mainState = JSON.parse(localStorage.getItem('cardTravelHelper_v5') || '{}');
+      mainState.uaHotelCredits = parseInt(uaSelectTab2.value, 10) || 0;
+      mainState.perks = JSON.parse(localStorage.getItem(PERKS_KEY) || '{}');
+      var code = JSON.stringify(mainState);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(function() {
+          document.getElementById('toast-4').textContent = 'Full backup code copied!';
+        }).catch(function() { window.prompt('Copy your backup code:', code); });
+      } else {
+        window.prompt('Copy your backup code:', code);
+      }
+    });
+
+    var oldImport = document.getElementById('importBtn');
+    var newImport = oldImport.cloneNode(true);
+    oldImport.parentNode.replaceChild(newImport, oldImport);
+    newImport.addEventListener('click', function() {
+      var pasted = window.prompt('Paste your saved backup code:');
+      if (!pasted) return;
+      try {
+        var parsed = JSON.parse(pasted);
+        localStorage.setItem('cardTravelHelper_v5', JSON.stringify(parsed));
+        if (parsed.perks && typeof parsed.perks === 'object') {
+          localStorage.setItem(PERKS_KEY, JSON.stringify(parsed.perks));
+        }
+        window.location.reload();
+      } catch (e) {
+        document.getElementById('toast-4').textContent = 'Invalid backup code';
+      }
+    });
+  })();
+</script>
 </body>
 </html>
