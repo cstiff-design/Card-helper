@@ -1424,5 +1424,331 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
     }
   })();
 </script>
+  <script>
+  (function() {
+    var DATES_KEY = 'smartSwipeDates_v1';
+
+    // =========================================================
+    // 1. TAB 3: INTERACTIVE ROUTE & TRANSFER LOOKUP
+    // =========================================================
+    var valueView = document.getElementById('view-value');
+    var ptsInput = document.getElementById('pts');
+    var progSelect = document.getElementById('prog');
+
+    if (valueView && ptsInput && progSelect) {
+      var routes = {
+        domestic: {
+          label: 'Domestic US (ORD / IND Hubs)',
+          ua: { rate: 12500, note: '10k–15k each way in <strong>XN Cardmember Saver</strong> economy (great for close-in ORD/DEN/EWR hops).' },
+          vx: { rate: 10000, partner: 'Air Canada Aeroplan / Turkish Miles&Smiles', note: 'From 6k–12.5k each way on United metal via Aeroplan or Turkish (often cheaper than United.com on short/mid-haul nonstop flights).' }
+        },
+        caribbean: {
+          label: 'Caribbean & Mexico',
+          ua: { rate: 17500, note: '15k–20k each way in XN Saver economy on United nonstop resort routes (Cancun, Punta Cana, San Juan).' },
+          vx: { rate: 15000, partner: 'Air Canada Aeroplan / British Airways Avios', note: '12.5k–17.5k each way via Aeroplan (United flights) or Avios (American/Alaska flights from ORD).' }
+        },
+        europe: {
+          label: 'Europe (Transatlantic)',
+          ua: { rate: 40000, note: '40k economy / 80k–88k Polaris or Lufthansa/Swiss Business each way with low taxes & no fuel surcharges.' },
+          vx: { rate: 25000, partner: 'Air France/KLM Flying Blue & Aeroplan', note: '18.75k–25k economy (Flying Blue monthly Promo Rewards) or 60k–70k Business each way via Aeroplan / Flying Blue.' }
+        },
+        asia: {
+          label: 'Japan & Asia',
+          ua: { rate: 55000, note: '55k economy / 100k–110k ANA or United Business each way (high availability for Explorer cardmembers).' },
+          vx: { rate: 50000, partner: 'Air Canada Aeroplan / Virgin Red', note: '50k economy / 75k–87.5k Business each way on ANA or United via Aeroplan (or Virgin points for ANA).' }
+        }
+      };
+
+      ptsInput.closest('.row-2').insertAdjacentHTML(
+        'afterend',
+        '<label for="routeSelect">Destination Sweet-Spot Lookup</label>' +
+        '<select id="routeSelect">' +
+          '<option value="domestic">Domestic US (ORD / IND Hubs)</option>' +
+          '<option value="caribbean">Caribbean &amp; Mexico</option>' +
+          '<option value="europe">Europe (Transatlantic)</option>' +
+          '<option value="asia">Japan &amp; Asia</option>' +
+        '</select>' +
+        '<div id="route-out"></div>'
+      );
+
+      function renderRoute() {
+        var r = routes[document.getElementById('routeSelect').value];
+        var pts = Math.max(0, parseFloat(ptsInput.value) || 0);
+        var prog = progSelect.value;
+        var activeData = (prog === 'ua') ? r.ua : r.vx;
+        var otherData = (prog === 'ua') ? r.vx : r.ua;
+        var oneWays = Math.floor(pts / activeData.rate);
+        var coverage = oneWays >= 2
+          ? '✓ Covers ' + Math.floor(oneWays / 2) + ' round-trip' + (oneWays >= 4 ? 's' : '') + ' (' + oneWays + ' one-ways)'
+          : oneWays === 1
+            ? '✓ Covers 1 one-way (' + (activeData.rate * 2 - pts).toLocaleString() + ' more needed for round-trip)'
+            : 'Need ' + (activeData.rate - pts).toLocaleString() + ' more miles for 1 one-way';
+
+        var isUa = (prog === 'ua');
+        document.getElementById('route-out').innerHTML =
+          '<div class="result-box ' + (isUa ? 'united' : '') + '">' +
+            '<span class="res-badge rank-tag-1">' + (isUa ? 'United MileagePlus' : 'Capital One 1:1 Transfer') + '</span>' +
+            '<span class="res-badge">~' + activeData.rate.toLocaleString() + ' mi / one-way</span>' +
+            '<div class="res-title">' + (isUa ? 'United.com (XN Cardmember Inventory)' : activeData.partner) + '</div>' +
+            '<div class="res-stats">' + coverage + '</div>' +
+            '<div class="res-note">' + activeData.note + '</div>' +
+          '</div>' +
+          '<div class="result-box ' + (!isUa ? 'united' : '') + ' rank-2">' +
+            '<span class="res-badge">Compare Other Program</span>' +
+            '<span class="res-badge">~' + otherData.rate.toLocaleString() + ' mi / one-way</span>' +
+            '<div class="res-title">' + (!isUa ? 'United.com (XN Cardmember Inventory)' : otherData.partner) + '</div>' +
+            '<div class="res-note">' + otherData.note + '</div>' +
+          '</div>';
+      }
+
+      document.getElementById('routeSelect').addEventListener('change', renderRoute);
+      ptsInput.addEventListener('input', renderRoute);
+      progSelect.addEventListener('change', renderRoute);
+      renderRoute();
+    }
+
+    // =========================================================
+    // 2. TAB 5: ON-SITE ANNIVERSARY DATE PICKERS & COUNTDOWN
+    // =========================================================
+    function calcCountdown(dateStr) {
+      if (!dateStr) return null;
+      var parts = dateStr.split('-');
+      if (parts.length !== 3) return null;
+      var month = parseInt(parts[1], 10) - 1;
+      var day = parseInt(parts[2], 10);
+
+      var now = new Date();
+      var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      var nextReset = new Date(today.getFullYear(), month, day);
+      if (nextReset <= today) {
+        nextReset = new Date(today.getFullYear() + 1, month, day);
+      }
+      var diffDays = Math.round((nextReset - today) / 86400000);
+      var label = nextReset.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      return { days: diffDays, label: label };
+    }
+
+    function attachAnniversaryWidget(cardBox, storageKeyField, inputId) {
+      if (!cardBox) return;
+      var badge = cardBox.querySelector('.pill');
+      if (!badge) return;
+
+      badge.insertAdjacentHTML(
+        'afterend',
+        '<span id="' + inputId + '_badge" style="float:right;font-size:0.74rem;font-weight:700;padding:3px 8px;border-radius:99px;background:#e2e8f0;color:#334155;">Set Renewal Date ↓</span>'
+      );
+
+      cardBox.insertAdjacentHTML(
+        'beforeend',
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:0.8rem;">' +
+          '<label for="' + inputId + '" style="margin:0;font-weight:600;color:#475569;">Cardmember Anniversary:</label>' +
+          '<input type="date" id="' + inputId + '" style="width:auto;padding:5px 8px;font-size:0.82rem;border:1px solid #cbd5e1;border-radius:6px;" />' +
+        '</div>'
+      );
+
+      var inputEl = document.getElementById(inputId);
+      var statusBadge = document.getElementById(inputId + '_badge');
+
+      function updateDisplay() {
+        var info = calcCountdown(inputEl.value);
+        if (!info) {
+          statusBadge.textContent = 'Set Renewal Date ↓';
+          statusBadge.style.background = '#e2e8f0';
+          statusBadge.style.color = '#334155';
+          return;
+        }
+        statusBadge.textContent = 'Resets in ' + info.days + 'd (' + info.label + ')';
+        if (info.days <= 45) {
+          statusBadge.style.background = '#fef3c7';
+          statusBadge.style.color = '#92400e';
+        } else {
+          statusBadge.style.background = '#dcfce7';
+          statusBadge.style.color = '#166534';
+        }
+      }
+
+      try {
+        var saved = JSON.parse(localStorage.getItem(DATES_KEY) || '{}');
+        if (saved[storageKeyField]) inputEl.value = saved[storageKeyField];
+      } catch (e) {}
+      updateDisplay();
+
+      inputEl.addEventListener('change', function() {
+        try {
+          var saved = JSON.parse(localStorage.getItem(DATES_KEY) || '{}');
+          saved[storageKeyField] = inputEl.value;
+          localStorage.setItem(DATES_KEY, JSON.stringify(saved));
+        } catch (e) {}
+        updateDisplay();
+      });
+    }
+
+    attachAnniversaryWidget(document.querySelector('#view-perks .result-box.united'), 'uaAnniv', 'uaAnnivInput');
+    attachAnniversaryWidget(document.querySelector('#view-perks .result-box:not(.discover):not(.united)'), 'vxAnniv', 'vxAnnivInput');
+  })();
+</script>
+<script>
+  (function() {
+    var DATES_KEY = 'smartSwipeDates_v1';
+
+    // =========================================================
+    // 1. TAB 3: INTERACTIVE ROUTE & TRANSFER LOOKUP
+    // =========================================================
+    var valueView = document.getElementById('view-value');
+    var ptsInput = document.getElementById('pts');
+    var progSelect = document.getElementById('prog');
+
+    if (valueView && ptsInput && progSelect) {
+      var routes = {
+        domestic: {
+          label: 'Domestic US (ORD / IND Hubs)',
+          ua: { rate: 12500, note: '10k–15k each way in <strong>XN Cardmember Saver</strong> economy (great for close-in ORD/DEN/EWR hops).' },
+          vx: { rate: 10000, partner: 'Air Canada Aeroplan / Turkish Miles&Smiles', note: 'From 6k–12.5k each way on United metal via Aeroplan or Turkish (often cheaper than United.com on short/mid-haul nonstop flights).' }
+        },
+        caribbean: {
+          label: 'Caribbean & Mexico',
+          ua: { rate: 17500, note: '15k–20k each way in XN Saver economy on United nonstop resort routes (Cancun, Punta Cana, San Juan).' },
+          vx: { rate: 15000, partner: 'Air Canada Aeroplan / British Airways Avios', note: '12.5k–17.5k each way via Aeroplan (United flights) or Avios (American/Alaska flights from ORD).' }
+        },
+        europe: {
+          label: 'Europe (Transatlantic)',
+          ua: { rate: 40000, note: '40k economy / 80k–88k Polaris or Lufthansa/Swiss Business each way with low taxes & no fuel surcharges.' },
+          vx: { rate: 25000, partner: 'Air France/KLM Flying Blue & Aeroplan', note: '18.75k–25k economy (Flying Blue monthly Promo Rewards) or 60k–70k Business each way via Aeroplan / Flying Blue.' }
+        },
+        asia: {
+          label: 'Japan & Asia',
+          ua: { rate: 55000, note: '55k economy / 100k–110k ANA or United Business each way (high availability for Explorer cardmembers).' },
+          vx: { rate: 50000, partner: 'Air Canada Aeroplan / Virgin Red', note: '50k economy / 75k–87.5k Business each way on ANA or United via Aeroplan (or Virgin points for ANA).' }
+        }
+      };
+
+      ptsInput.closest('.row-2').insertAdjacentHTML(
+        'afterend',
+        '<label for="routeSelect">Destination Sweet-Spot Lookup</label>' +
+        '<select id="routeSelect">' +
+          '<option value="domestic">Domestic US (ORD / IND Hubs)</option>' +
+          '<option value="caribbean">Caribbean &amp; Mexico</option>' +
+          '<option value="europe">Europe (Transatlantic)</option>' +
+          '<option value="asia">Japan &amp; Asia</option>' +
+        '</select>' +
+        '<div id="route-out"></div>'
+      );
+
+      function renderRoute() {
+        var r = routes[document.getElementById('routeSelect').value];
+        var pts = Math.max(0, parseFloat(ptsInput.value) || 0);
+        var prog = progSelect.value;
+        var activeData = (prog === 'ua') ? r.ua : r.vx;
+        var otherData = (prog === 'ua') ? r.vx : r.ua;
+        var oneWays = Math.floor(pts / activeData.rate);
+        var coverage = oneWays >= 2
+          ? '✓ Covers ' + Math.floor(oneWays / 2) + ' round-trip' + (oneWays >= 4 ? 's' : '') + ' (' + oneWays + ' one-ways)'
+          : oneWays === 1
+            ? '✓ Covers 1 one-way (' + (activeData.rate * 2 - pts).toLocaleString() + ' more needed for round-trip)'
+            : 'Need ' + (activeData.rate - pts).toLocaleString() + ' more miles for 1 one-way';
+
+        var isUa = (prog === 'ua');
+        document.getElementById('route-out').innerHTML =
+          '<div class="result-box ' + (isUa ? 'united' : '') + '">' +
+            '<span class="res-badge rank-tag-1">' + (isUa ? 'United MileagePlus' : 'Capital One 1:1 Transfer') + '</span>' +
+            '<span class="res-badge">~' + activeData.rate.toLocaleString() + ' mi / one-way</span>' +
+            '<div class="res-title">' + (isUa ? 'United.com (XN Cardmember Inventory)' : activeData.partner) + '</div>' +
+            '<div class="res-stats">' + coverage + '</div>' +
+            '<div class="res-note">' + activeData.note + '</div>' +
+          '</div>' +
+          '<div class="result-box ' + (!isUa ? 'united' : '') + ' rank-2">' +
+            '<span class="res-badge">Compare Other Program</span>' +
+            '<span class="res-badge">~' + otherData.rate.toLocaleString() + ' mi / one-way</span>' +
+            '<div class="res-title">' + (!isUa ? 'United.com (XN Cardmember Inventory)' : otherData.partner) + '</div>' +
+            '<div class="res-note">' + otherData.note + '</div>' +
+          '</div>';
+      }
+
+      document.getElementById('routeSelect').addEventListener('change', renderRoute);
+      ptsInput.addEventListener('input', renderRoute);
+      progSelect.addEventListener('change', renderRoute);
+      renderRoute();
+    }
+
+    // =========================================================
+    // 2. TAB 5: ON-SITE ANNIVERSARY DATE PICKERS & COUNTDOWN
+    // =========================================================
+    function calcCountdown(dateStr) {
+      if (!dateStr) return null;
+      var parts = dateStr.split('-');
+      if (parts.length !== 3) return null;
+      var month = parseInt(parts[1], 10) - 1;
+      var day = parseInt(parts[2], 10);
+
+      var now = new Date();
+      var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      var nextReset = new Date(today.getFullYear(), month, day);
+      if (nextReset <= today) {
+        nextReset = new Date(today.getFullYear() + 1, month, day);
+      }
+      var diffDays = Math.round((nextReset - today) / 86400000);
+      var label = nextReset.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      return { days: diffDays, label: label };
+    }
+
+    function attachAnniversaryWidget(cardBox, storageKeyField, inputId) {
+      if (!cardBox) return;
+      var badge = cardBox.querySelector('.pill');
+      if (!badge) return;
+
+      badge.insertAdjacentHTML(
+        'afterend',
+        '<span id="' + inputId + '_badge" style="float:right;font-size:0.74rem;font-weight:700;padding:3px 8px;border-radius:99px;background:#e2e8f0;color:#334155;">Set Renewal Date ↓</span>'
+      );
+
+      cardBox.insertAdjacentHTML(
+        'beforeend',
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:0.8rem;">' +
+          '<label for="' + inputId + '" style="margin:0;font-weight:600;color:#475569;">Cardmember Anniversary:</label>' +
+          '<input type="date" id="' + inputId + '" style="width:auto;padding:5px 8px;font-size:0.82rem;border:1px solid #cbd5e1;border-radius:6px;" />' +
+        '</div>'
+      );
+
+      var inputEl = document.getElementById(inputId);
+      var statusBadge = document.getElementById(inputId + '_badge');
+
+      function updateDisplay() {
+        var info = calcCountdown(inputEl.value);
+        if (!info) {
+          statusBadge.textContent = 'Set Renewal Date ↓';
+          statusBadge.style.background = '#e2e8f0';
+          statusBadge.style.color = '#334155';
+          return;
+        }
+        statusBadge.textContent = 'Resets in ' + info.days + 'd (' + info.label + ')';
+        if (info.days <= 45) {
+          statusBadge.style.background = '#fef3c7';
+          statusBadge.style.color = '#92400e';
+        } else {
+          statusBadge.style.background = '#dcfce7';
+          statusBadge.style.color = '#166534';
+        }
+      }
+
+      try {
+        var saved = JSON.parse(localStorage.getItem(DATES_KEY) || '{}');
+        if (saved[storageKeyField]) inputEl.value = saved[storageKeyField];
+      } catch (e) {}
+      updateDisplay();
+
+      inputEl.addEventListener('change', function() {
+        try {
+          var saved = JSON.parse(localStorage.getItem(DATES_KEY) || '{}');
+          saved[storageKeyField] = inputEl.value;
+          localStorage.setItem(DATES_KEY, JSON.stringify(saved));
+        } catch (e) {}
+        updateDisplay();
+      });
+    }
+
+    attachAnniversaryWidget(document.querySelector('#view-perks .result-box.united'), 'uaAnniv', 'uaAnnivInput');
+    attachAnniversaryWidget(document.querySelector('#view-perks .result-box:not(.discover):not(.united)'), 'vxAnniv', 'vxAnnivInput');
+  })();
+</script>
 </body>
 </html>
