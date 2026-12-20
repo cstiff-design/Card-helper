@@ -754,7 +754,7 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
               cls: 'united',
               badge: 'Direct Rental',
               title: 'United Explorer Card',
-              stats: 'Earn ' + ua1Miles.toLocaleString() + ' United Miles (1x) + Primary CDW',
+              stats: 'Earn ' + ua1Miles.toLocaleString() + ' United Miles (1x = ~' + fmtMoney(ua1Miles * 0.012) + ' val) + Primary CDW',
               note: 'Also includes primary rental collision coverage, but earns only 1x miles vs. 10x in portal (or 2x direct) on Venture X.',
               score: 40
             },
@@ -1661,7 +1661,11 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
           cls: 'united',
           badge: val === 'dining' ? '2x Dining Bonus' : 'Non-Bonus Spend',
           title: 'United Explorer Card',
-          stats: 'Earn ' + (val === 'dining' ? Math.round(amt * 2) : ua1).toLocaleString() + ' United Miles (' + (val === 'dining' ? '2x' : '1x') + ')',
+          stats: (function() {
+            var uaPts = (val === 'dining' ? Math.round(amt * 2) : ua1);
+            var uaVal = (uaPts * 0.012).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return 'Earn ' + uaPts.toLocaleString() + ' United Miles (' + (val === 'dining' ? '2x' : '1x') + ' = ~$' + uaVal + ' val)';
+})(),
           note: val === 'dining' ? 'Matches Venture X at 2x on dining.' : 'Drops to 1x on general retail and everyday spend.',
           score: val === 'dining' ? 60 : 30
         }
