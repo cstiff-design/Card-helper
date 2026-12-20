@@ -1627,7 +1627,7 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
       var ua1 = Math.round(amt * 1);
 
       document.getElementById('discCapBox').style.opacity = active5 ? '1' : '0.6';
-      document.getElementById('discActionBox').classList.toggle('hidden', !active5);
+      document.getElementById('discActionBox').classList.toggle('hidden', !active5 && !editingDiscNote);
 
       var discWins = active5 && (discCash >= amt * 0.02);
       var isElec = (val === 'electronics');
@@ -1710,12 +1710,17 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
     document.getElementById('modeEverydayBtn').addEventListener('click', function() { setPickerMode('everyday'); });
     document.getElementById('modeTravelBtn').addEventListener('click', function() { setPickerMode('travel'); });
 
+    var editingDiscNote = false;
     document.getElementById('quickEditDiscBtn').addEventListener('click', function() {
-      setPickerMode('everyday');
-      catSel.value = 'discover_5';
-      catSel.dispatchEvent(new Event('change'));
-      noteInput.focus();
-    });
+      editingDiscNote = !editingDiscNote;
+      var box = document.getElementById('discActionBox');
+      if (editingDiscNote) {
+         box.classList.remove('hidden');
+         noteInput.focus();
+       } else {
+         box.classList.add('hidden');
+       }
+     });
 
     noteInput.addEventListener('input', function() {
       refreshHighlights();
