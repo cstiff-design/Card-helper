@@ -1535,15 +1535,16 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
 
     if (everydayGroup) {
       everydayGroup.innerHTML =
-        '<option value="groceries">Groceries</option>' +
-        '<option value="gas">Gas &amp; EV Charging</option>' +
-        '<option value="utilities_bills">Utilities &amp; Everyday Bills</option>' +
-        '<option value="dining">Dining &amp; Restaurants</option>' +
-        '<option value="home_dept">Home Improvement &amp; Dept. Stores</option>' +
-        '<option value="online_retail">Amazon, Target &amp; Wholesale Clubs</option>' +
-        '<option value="drugstore_ent">Drugstores &amp; Entertainment</option>' +
-        '<option value="electronics">Big Electronics / Warranties</option>' +
-        '<option value="discover_5">Discover 5% Other (PayPal / Digital Wallets)</option>';
+       '<option value="groceries">Grocery Stores</option>' +
+       '<option value="dining">Restaurants &amp; Dining</option>' +
+       '<option value="gas">Gas Stations &amp; EV Charging</option>' +
+       '<option value="drugstores">Drugstores &amp; Pharmacies</option>' +
+       '<option value="home_dept">Home Improvement &amp; Dept. Stores</option>' +
+       '<option value="big_box_online">Amazon, Target, Walmart &amp; Wholesale</option>' +
+       '<option value="bills_streaming_transit">Utilities, Streaming &amp; Transit</option>' +
+       '<option value="ent_fitness">Entertainment &amp; Fitness Clubs</option>' +
+       '<option value="wallets_paypal">Digital Wallets (Apple/Google Pay) &amp; PayPal</option>' +
+       '<option value="electronics">Big Electronics / Warranties</option>';
     }
 
     var allOpts = Array.prototype.slice.call(catSel.querySelectorAll('option'));
@@ -1572,12 +1573,14 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
     // 3. Keyword rules to highlight AND auto-apply 5% Discover on matching categories
     var keywordRules = [
       { val: 'groceries', words: ['grocery', 'groceries', 'supermarket'] },
-      { val: 'gas', words: ['gas', 'ev', 'fuel'] },
-      { val: 'utilities_bills', words: ['utilit', 'bill', 'phone', 'internet', 'cable'] },
-      { val: 'dining', words: ['dining', 'restaurant', 'cafe', 'coffee', 'fast food'] },
-      { val: 'home_dept', words: ['home improvement', 'dept', 'department', 'lowe', 'home depot', 'hardware'] },
-      { val: 'online_retail', words: ['amazon', 'target', 'wholesale', 'costco', 'sam', 'walmart', 'online'] },
-      { val: 'drugstore_ent', words: ['drugstore', 'pharmacy', 'cvs', 'walgreens', 'entertainment', 'streaming', 'movie'] },
+      { val: 'dining', words: ['dining', 'restaurant', 'cafe', 'coffee', 'delivery'] },
+      { val: 'gas', words: ['gas', 'ev', 'charging', 'fuel'] },
+      { val: 'drugstores', words: ['drugstore', 'pharmacy', 'cvs', 'walgreens'] },
+      { val: 'home_dept', words: ['home improvement', 'home depot', 'lowe', 'menards', 'dept', 'department', 'macy', 'nordstrom', 'kohl'] },
+      { val: 'big_box_online', words: ['amazon', 'target', 'walmart', 'wholesale', 'costco', 'sam', 'bj'] },
+      { val: 'bills_streaming_transit', words: ['utilit', 'bill', 'electric', 'internet', 'cable', 'phone', 'streaming', 'netflix', 'spotify', 'hulu', 'disney', 'transit', 'subway', 'uber', 'lyft'] },
+      { val: 'ent_fitness', words: ['entertainment', 'movie', 'concert', 'theater', 'sport', 'amusement', 'fitness', 'gym'] },
+      { val: 'wallets_paypal', words: ['digital wallet', 'apple pay', 'google pay', 'samsung pay', 'paypal'] },
       { val: 'flight_united_direct', words: ['travel', 'flight', 'airline'] },
       { val: 'flight_c1_portal', words: ['travel', 'flight', 'airline'] },
       { val: 'flight_other_direct', words: ['travel', 'flight', 'airline'] },
@@ -1608,7 +1611,7 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
     // 4. Render results for the expanded Everyday categories (auto-promoting Discover if active 5%)
     function renderEverydayResult() {
       var val = catSel.value;
-      var customVals = ['groceries', 'gas', 'utilities_bills', 'home_dept', 'online_retail', 'drugstore_ent', 'electronics'];
+      var customVals = ['groceries', 'dining', 'gas', 'drugstores', 'home_dept', 'big_box_online', 'bills_streaming_transit', 'ent_fitness', 'wallets_paypal', 'electronics'];
       var active5 = isCategoryActive5Pct(val);
 
       if (customVals.indexOf(val) === -1 && !active5) return;
