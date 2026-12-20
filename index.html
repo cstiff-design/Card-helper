@@ -1989,5 +1989,27 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
     });
   })();
 </script>
+<script>
+  (function() {
+    var amtInput = document.getElementById('amt');
+    if (!amtInput) return;
+
+    var presets = [25, 50, 100, 250, 500];
+    var rowHtml = '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">' +
+      presets.map(function(val) {
+        return '<button type="button" class="btn-sm btn-outline" data-preset="' + val + '" style="padding:4px 8px;font-size:0.75rem;flex:1;">$' + val + '</button>';
+      }).join('') +
+    '</div>';
+
+    amtInput.insertAdjacentHTML('afterend', rowHtml);
+
+    amtInput.parentElement.addEventListener('click', function(e) {
+      var val = e.target && e.target.getAttribute('data-preset');
+      if (!val) return;
+      amtInput.value = val;
+      amtInput.dispatchEvent(new Event('input'));
+    });
+  })();
+</script>
 </body>
 </html>
