@@ -1677,7 +1677,10 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
       }).join('');
     }
 
-    // 5. Filter dropdown between Everyday Spend and Travel Booking
+    // 5. Filter dropdown between Everyday Spend and Travel Booking (Android-safe)
+    var everydayHtml = everydayGroup ? everydayGroup.outerHTML : '';
+    var travelHtml = travelGroups.map(function(g) { return g ? g.outerHTML : ''; }).join('');
+
     function setPickerMode(mode) {
       var isEveryday = (mode === 'everyday');
       document.getElementById('modeEverydayBtn').className = isEveryday ? 'btn-sm' : 'btn-sm btn-outline';
@@ -1688,17 +1691,17 @@ document.querySelector('#view-sheet tbody tr:nth-child(4)').insertAdjacentHTML('
       document.getElementById('modeTravelBtn').style.background = !isEveryday ? '#1e3a8a' : '#fff';
       document.getElementById('modeTravelBtn').style.color = !isEveryday ? '#fff' : '#1e3a8a';
 
-      if (everydayGroup) everydayGroup.hidden = !isEveryday;
-      travelGroups.forEach(function(g) { if (g) g.hidden = isEveryday; });
+      var prevVal = catSel.value;
+      catSel.innerHTML = isEveryday ? everydayHtml : travelHtml;
 
-      var currentOpt = catSel.querySelector('option[value="' + catSel.value + '"]');
-      if (currentOpt && currentOpt.parentElement && currentOpt.parentElement.hidden) {
-        var firstVisible = isEveryday
-          ? everydayGroup.querySelector('option')
-          : travelGroups[0].querySelector('option');
-        if (firstVisible) {
-          catSel.value = firstVisible.value;
-          catSel.dispatchEvent(new Event('change'));
+      // Refresh cached option references and [★ 5% Discover] tags
+      allOpts = Array.prototype.slice.call(catSel.querySelectorAll('option'));
+      refreshHighlights();
+
+      if (catSel.querySelector('option[value="' + prevVal + '"]')) {
+        catSel.value = prevVal;
+      }
+      catSel.dispatchEvent(new Event('change'));
         }
       }
     }
