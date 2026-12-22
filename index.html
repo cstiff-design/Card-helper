@@ -422,1635 +422,659 @@
     </div>
   </div>
 <script>
-document.title = 'Smart Swipe & Travel';
-document.querySelector('h1').textContent = 'Smart Swipe & Travel';
-document.querySelector('[data-tab="credit"]').textContent = '2. Portal Credits';
-document.getElementById('cat').querySelector('optgroup[label*="Hotels"]').insertAdjacentHTML('afterbegin', '<option value="hotel_united_portal">Resort / Hotel: Booked via United Hotels (Prepaid)</option>');
-document.getElementById('hasCredit').parentElement.insertAdjacentHTML('afterend', '<label for="uaHotelCredits">United Explorer $50 Hotel Credits Left</label><select id="uaHotelCredits"><option value="2">2 unused ($100)</option><option value="1">1 unused ($50)</option><option value="0">0 unused ($0)</option></select>');
-</script>
-  <script>
-    (function() {
-      var STORAGE_KEY = 'cardTravelHelper_v5';
+(function() {
+  const STORE_KEY = 'smartSwipeWallet_v1';
 
-      function numVal(id) {
-        return Math.max(0, parseFloat(document.getElementById(id).value) || 0);
+  // 1. MASTER CARD CATALOG — Add or edit cards right here!
+  const CARD_CATALOG = [
+    {
+      id: 'vx', name: 'Capital One Venture X', cls: '', pill: 'p-vx',
+      unit: 'Venture Miles', cpp: 0.01, defaultOn: true,
+      rates: { default: 2, flight_c1_portal: 5, hotel_c1_portal: 10, rental: 10 },
+      notes: {
+        default: 'Flat 2x flexible miles everywhere.',
+        electronics: '2x miles + 1-yr extended warranty & 90-day purchase protection.',
+        flight_c1_portal: '5x in Capital One Travel + 24-hr price-match protection.',
+        hotel_c1_portal: '10x in Capital One Travel (#1 place to use $300 credit).',
+        rental: '10x in portal (or 2x direct) + primary rental collision coverage.'
       }
-
-      function esc(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+    },
+    {
+      id: 'ua', name: 'United Explorer Card', cls: 'united', pill: 'p-ua',
+      unit: 'United Miles', cpp: 0.012, defaultOn: true,
+      rates: { default: 1, dining: 2, hotel_direct: 2, flight_united_direct: 7, hotel_united_portal: 5 },
+      notes: {
+        default: '1x miles on non-bonus everyday spend.',
+        dining: '2x miles on dining and restaurants.',
+        hotel_direct: '2x miles on direct hotel stays.',
+        flight_united_direct: '~7x total miles (2x card + 5x member) + free checked bag & Group 2 boarding.',
+        hotel_united_portal: '5x on prepaid United Hotels (use two $50 annual credits here).'
       }
-
-      function showToast(msg) {
-        ['toast-1', 'toast-2', 'toast-3', 'toast-4'].forEach(function(id) {
-          var el = document.getElementById(id);
-          if (!el) return;
-          el.textContent = msg;
-          clearTimeout(el._t);
-          el._t = setTimeout(function() { el.textContent = ''; }, 2200);
-        });
+    },
+    {
+      id: 'dc', name: 'Discover it Cash Back', cls: 'discover', pill: 'p-dc',
+      unit: 'Cash Back', cpp: 0.01, defaultOn: true, rotating: true,
+      rates: { default: 1 },
+      notes: { default: '1% cash back outside active 5% quarterly categories.' }
+    },
+    {
+      id: 'csp', name: 'Chase Sapphire Preferred', cls: '', pill: 'p-vx',
+      unit: 'Chase Points', cpp: 0.0125, defaultOn: false,
+      rates: { default: 1, dining: 3, bills_streaming_transit: 2, flight_other_direct: 2, hotel_direct: 2, rental: 2 },
+      notes: {
+        default: '1x points on general spend.',
+        dining: '3x Ultimate Rewards points on dining.',
+        rental: '2x travel + primary auto rental collision coverage.'
       }
+    },
+    {
+      id: 'cff', name: 'Chase Freedom Flex', cls: '', pill: 'p-vx',
+      unit: 'Chase Points', cpp: 0.0125, defaultOn: false,
+      rates: { default: 1, dining: 3, drugstores: 3 },
+      notes: {
+        default: '1x base (check quarterly 5% Chase calendar!).',
+        dining: '3x Ultimate Rewards points on dining.',
+        drugstores: '3x Ultimate Rewards points at drugstores.'
+      }
+    },
+    {
+      id: 'cfu', name: 'Chase Freedom Unlimited', cls: '', pill: 'p-vx',
+      unit: 'Chase Points', cpp: 0.0125, defaultOn: false,
+      rates: { default: 1.5, dining: 3, drugstores: 3 },
+      notes: {
+        default: '1.5x catch-all points on everyday spend.',
+        dining: '3x points on dining.',
+        drugstores: '3x points at drugstores.'
+      }
+    },
+    {
+      id: 'amex_gold', name: 'Amex Gold Card', cls: 'discover', pill: 'p-dc',
+      unit: 'Amex Points', cpp: 0.012, defaultOn: false,
+      rates: { default: 1, groceries: 4, dining: 4, flight_united_direct: 3, flight_other_direct: 3 },
+      notes: {
+        default: '1x Membership Rewards points on general spend.',
+        groceries: '4x points at U.S. supermarkets (up to $25k/yr).',
+        dining: '4x points at restaurants worldwide (up to $50k/yr).'
+      }
+    },
+    {
+      id: 'savor', name: 'Capital One Savor', cls: 'discover', pill: 'p-dc',
+      unit: 'Cash Back', cpp: 0.01, defaultOn: false,
+      rates: { default: 1, dining: 3, groceries: 3, ent_fitness: 3, bills_streaming_transit: 3 },
+      notes: {
+        default: '1% cash back on general purchases.',
+        dining: '3% cash back on dining.',
+        groceries: '3% cash back at grocery stores.',
+        ent_fitness: '3% cash back on entertainment & streaming.'
+      }
+    },
+    {
+      id: 'citi_dc', name: 'Citi Double Cash', cls: '', pill: 'p-vx',
+      unit: 'ThankYou Points', cpp: 0.01, defaultOn: false,
+      rates: { default: 2 },
+      notes: { default: 'Flat 2% back (1% when you buy + 1% as you pay).' }
+    },
+    {
+      id: 'citi_cc', name: 'Citi Custom Cash', cls: '', pill: 'p-vx',
+      unit: 'ThankYou Points', cpp: 0.01, defaultOn: false,
+      rates: { default: 1 },
+      notes: { default: 'Earns 5% on your top eligible spend category each billing cycle (up to $500/mo).' }
+    }
+  ];
 
-      function getStateObj() {
+  // 2. UNIFIED STATE STORE (Single source of truth for all tabs)
+  const defaultState = {
+    wallet: CARD_CATALOG.filter(c => c.defaultOn).map(c => c.id),
+    discNote: 'Q1 2027: Grocery Stores, Home Improvement & Dept. Stores',
+    discUsed: 0,
+    vxCreditAvail: true,
+    uaHotelCredits: 2,
+    checkBag: true,
+    perks: { dc_q1: false, dc_q2: false, dc_q3: false, dc_q4: false, ua_club1: true, ua_club2: true },
+    dates: { vxAnniv: '', uaAnniv: '' },
+    prog: 'vx',
+    balances: { vx: 75000, ua: 50000 }
+  };
+
+  let state = Object.assign({}, defaultState);
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      state = Object.assign({}, defaultState, saved);
+      state.perks = Object.assign({}, defaultState.perks, saved.perks || {});
+      state.dates = Object.assign({}, defaultState.dates, saved.dates || {});
+      state.balances = Object.assign({}, defaultState.balances, saved.balances || {});
+    }
+  } catch (e) {}
+
+  function saveState(msg) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+    if (msg) {
+      document.querySelectorAll('.saved-toast').forEach(el => {
+        el.textContent = msg;
+        clearTimeout(el._t);
+        el._t = setTimeout(() => { el.textContent = ''; }, 2000);
+      });
+    }
+  }
+
+  function fmtMoney(v) {
+    return '$' + v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // 3. BUILD 5-TAB BAR & TAB 5 ("MY WALLET" + PERKS)
+  document.title = 'Smart Swipe & Travel';
+  document.querySelector('h1').textContent = 'Smart Swipe & Travel';
+
+  const tabBar = document.querySelector('.tabs');
+  tabBar.innerHTML = [
+    ['picker', '1. Card'],
+    ['credit', '2. Credits'],
+    ['value', '3. Value'],
+    ['sheet', '4. Sheet'],
+    ['perks', '5. Wallet']
+  ].map(([id, label], i) =>
+    `<button type="button" role="tab" aria-selected="${i === 0}" class="tab ${i === 0 ? 'active' : ''}" data-tab="${id}">${label}</button>`
+  ).join('');
+
+  document.getElementById('view-sheet').insertAdjacentHTML('afterend', `
+    <div id="view-perks" class="hidden">
+      <div class="result-box" style="background:#f8fafc;border-left-color:#1e3a8a;margin-top:0;">
+        <span class="res-badge rank-tag-1">Active Wallet</span>
+        <div class="res-title">Select the Cards You Own</div>
+        <div class="res-note" style="margin-bottom:8px;">Only checked cards appear in your Tab 1 recommendations and Cheat Sheet.</div>
+        <div id="walletChecklist" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;"></div>
+      </div>
+      <div id="perksContainer"></div>
+      <div class="saved-toast" id="toast-5"></div>
+    </div>
+  `);
+
+  const walletBox = document.getElementById('walletChecklist');
+  walletBox.innerHTML = CARD_CATALOG.map(c => `
+    <label class="check-row" style="margin-top:4px;font-size:0.84rem;">
+      <input type="checkbox" data-card-toggle="${c.id}" ${state.wallet.includes(c.id) ? 'checked' : ''} />
+      <span>${c.name.replace('Capital One ', '').replace(' Card', '').replace(' Cash Back', '')}</span>
+    </label>
+  `).join('');
+
+  walletBox.addEventListener('change', e => {
+    const id = e.target && e.target.getAttribute('data-card-toggle');
+    if (!id) return;
+    const checked = Array.from(walletBox.querySelectorAll('input:checked')).map(el => el.getAttribute('data-card-toggle'));
+    if (checked.length === 0) {
+      e.target.checked = true;
+      return;
+    }
+    state.wallet = checked;
+    saveState('Wallet updated');
+    renderAll();
+  });
+
+  // Tab navigation
+  tabBar.addEventListener('click', e => {
+    const btn = e.target.closest('.tab');
+    if (!btn) return;
+    const target = btn.getAttribute('data-tab');
+    ['picker', 'credit', 'value', 'sheet', 'perks'].forEach(id => {
+      const v = document.getElementById('view-' + id);
+      if (v) v.classList.toggle('hidden', id !== target);
+    });
+    tabBar.querySelectorAll('.tab').forEach(b => {
+      const act = b === btn;
+      b.classList.toggle('active', act);
+      b.setAttribute('aria-selected', act ? 'true' : 'false');
+    });
+  });
+  
+  // 4. TAB 1 ("1. CARD") DYNAMIC ENGINE
+  const catSel = document.getElementById('cat');
+  const amtInput = document.getElementById('amt');
+  const noteInput = document.getElementById('discNoteInput');
+  const discUsedInput = document.getElementById('discUsed');
+  noteInput.value = state.discNote;
+  discUsedInput.value = state.discUsed;
+
+  const EVERYDAY_OPTS = [
+    ['groceries', 'Grocery Stores'],
+    ['dining', 'Restaurants & Dining'],
+    ['gas', 'Gas Stations & EV Charging'],
+    ['drugstores', 'Drugstores & Pharmacies'],
+    ['home_dept', 'Home Improvement & Dept. Stores'],
+    ['big_box_online', 'Amazon, Target, Walmart & Wholesale'],
+    ['bills_streaming_transit', 'Utilities, Streaming & Transit'],
+    ['ent_fitness', 'Entertainment & Fitness Clubs'],
+    ['wallets_paypal', 'Digital Wallets (Apple/Google Pay) & PayPal'],
+    ['electronics', 'Big Electronics / Warranties'],
+    ['general_retail', 'General Retail, Clothing & Other'],
+    ['services', 'Medical, Auto Repair & Services']
+  ];
+
+  const TRAVEL_OPTS = [
+    ['flight_united_direct', 'Flight: United Direct (United.com)'],
+    ['flight_c1_portal', 'Flight: Booked via Capital One Travel'],
+    ['flight_other_direct', 'Flight: Direct Other Airline / Expedia'],
+    ['hotel_c1_portal', 'Resort / Hotel: Booked via Capital One Travel'],
+    ['hotel_united_portal', 'Resort / Hotel: Booked via United Hotels (Prepaid)'],
+    ['hotel_direct', 'Resort / Hotel: Booked Direct with Hotel'],
+    ['rental', 'Rental Car']
+  ];
+
+  const DISC_KEYWORDS = {
+    groceries: ['grocery', 'groceries', 'supermarket'],
+    dining: ['dining', 'restaurant', 'cafe', 'coffee', 'delivery'],
+    gas: ['gas', 'ev', 'charging', 'fuel'],
+    drugstores: ['drugstore', 'pharmacy', 'cvs', 'walgreens'],
+    home_dept: ['home improvement', 'home depot', 'lowe', 'menards', 'dept', 'department', 'macy', 'nordstrom', 'kohl'],
+    big_box_online: ['amazon', 'target', 'walmart', 'wholesale', 'costco', 'sam', 'bj'],
+    bills_streaming_transit: ['utilit', 'bill', 'electric', 'internet', 'cable', 'phone', 'streaming', 'netflix', 'spotify', 'hulu', 'disney', 'transit', 'subway', 'uber', 'lyft'],
+    ent_fitness: ['entertainment', 'movie', 'concert', 'theater', 'sport', 'amusement', 'fitness', 'gym'],
+    wallets_paypal: ['digital wallet', 'apple pay', 'google pay', 'samsung pay', 'paypal']
+  };
+
+  function isDisc5Pct(cat) {
+    if (!state.wallet.includes('dc')) return false;
+    const words = DISC_KEYWORDS[cat];
+    if (!words) return false;
+    const lower = (state.discNote || '').toLowerCase();
+    return words.some(w => lower.includes(w));
+  }
+
+  // Inject Live Discover Banner, Mode Switcher, and Quick Amount Presets
+  document.querySelector('label[for="cat"]').insertAdjacentHTML('beforebegin', `
+    <div id="liveDiscHeader" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:7px 10px;border-radius:8px;font-size:0.8rem;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <span><strong>🔥 Discover 5%:</strong> <span id="liveDiscText"></span></span>
+      <button type="button" id="quickEditDiscBtn" style="background:#fff;border:1px solid #fdba74;color:#9a3412;border-radius:6px;padding:3px 7px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">Edit</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+      <button type="button" id="modeEverydayBtn" class="btn-sm" style="background:#1e3a8a;color:#fff;text-align:center;">🛍️ Everyday Spend</button>
+      <button type="button" id="modeTravelBtn" class="btn-sm btn-outline" style="text-align:center;">✈️ Travel Booking</button>
+    </div>
+  `);
+
+  amtInput.insertAdjacentHTML('afterend', `
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
+      ${[25, 50, 100, 250, 500].map(v => `<button type="button" class="btn-sm btn-outline" data-preset="${v}" style="padding:4px 8px;font-size:0.75rem;flex:1;">$${v}</button>`).join('')}
+    </div>
+  `);
+
+  let pickerMode = 'everyday';
+  let editingDisc = false;
+
+  function populateDropdown() {
+    const prev = catSel.value;
+    const list = pickerMode === 'everyday' ? EVERYDAY_OPTS : TRAVEL_OPTS;
+    catSel.innerHTML = list.map(([val, label]) => {
+      const star = isDisc5Pct(val) ? '  [★ 5% Discover]' : '';
+      return `<option value="${val}">${label}${star}</option>`;
+    }).join('');
+    if (list.some(([v]) => v === prev)) catSel.value = prev;
+  }
+
+  function renderTab1() {
+    const hasDc = state.wallet.includes('dc');
+    document.getElementById('liveDiscHeader').classList.toggle('hidden', !hasDc);
+    document.getElementById('liveDiscText').textContent = state.discNote.trim() || 'Tap Edit to set active 5% categories';
+
+    const cat = catSel.value;
+    const amt = Math.max(0, parseFloat(amtInput.value) || 0);
+    const active5 = isDisc5Pct(cat);
+
+    document.getElementById('discCapBox').classList.toggle('hidden', !hasDc);
+    document.getElementById('discCapBox').style.opacity = active5 ? '1' : '0.6';
+    document.getElementById('discActionBox').classList.toggle('hidden', !hasDc || (!active5 && !editingDisc));
+
+    const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id));
+    const scored = activeCards.map(card => {
+      let mult = card.rates[cat] !== undefined ? card.rates[cat] : card.rates.default;
+      let dollarVal = amt * mult * card.cpp;
+      let note = card.notes[cat] || card.notes.default;
+      let badge = mult > card.rates.default ? `${mult}x Bonus` : 'Base Earn';
+      let extraBanner = '';
+
+      if (card.id === 'dc') {
+        const remCap = Math.max(0, 1500 - state.discUsed);
+        const at5 = active5 ? Math.min(amt, remCap) : 0;
+        const at1 = Math.max(0, amt - at5);
+        dollarVal = (at5 * 0.05) + (at1 * 0.01);
+        const effPct = amt > 0 ? ((dollarVal / amt) * 100).toFixed(2).replace(/\.00$/, '') : (active5 ? '5' : '1');
+        badge = active5 ? '★ Active 5% Category' : 'Non-Bonus Spend';
+        note = !active5 ? card.notes.default
+          : remCap === 0 ? 'Quarterly $1,500 cap maxed out — earns 1%.'
+          : `Matches active 5% note ($${(remCap - at5).toFixed(0)} left in $1,500 cap).`;
         return {
-          hasCredit: document.getElementById('hasCredit').checked,
-          checkBag: document.getElementById('checkBag').checked,
-          discUsed: Math.min(1500, numVal('discUsed')),
-          discNote: document.getElementById('discNoteInput').value || '',
-          prog: document.getElementById('prog').value,
-          pts: numVal('pts')
+          card, dollarVal, badge, note, extraBanner,
+          stats: `Earn ${fmtMoney(dollarVal)} Cash Back (${effPct}% effective)`
         };
       }
 
-      function applyStateObj(saved) {
-        if (!saved || typeof saved !== 'object') return;
-        if (typeof saved.hasCredit === 'boolean') document.getElementById('hasCredit').checked = saved.hasCredit;
-        if (typeof saved.checkBag === 'boolean') document.getElementById('checkBag').checked = saved.checkBag;
-        if (typeof saved.discUsed === 'number') document.getElementById('discUsed').value = Math.min(1500, Math.max(0, saved.discUsed));
-        if (typeof saved.discNote === 'string') document.getElementById('discNoteInput').value = saved.discNote;
-        if (saved.prog === 'vx' || saved.prog === 'ua') document.getElementById('prog').value = saved.prog;
-        if (typeof saved.pts === 'number') document.getElementById('pts').value = Math.max(0, saved.pts);
+      if (card.id === 'vx' && state.vxCreditAvail && (cat === 'hotel_c1_portal' || cat === 'flight_c1_portal')) {
+        dollarVal += Math.min(amt, 300);
+        extraBanner = `<div class="credit-alert"><span>✓ $300 Venture X Credit Available</span><button type="button" class="btn-credit-used" data-act="use-vx">Mark Used</button></div>`;
+      }
+      if (card.id === 'ua' && state.uaHotelCredits > 0 && cat === 'hotel_united_portal' && amt >= 50) {
+        dollarVal += 50;
+        extraBanner = `<div class="credit-alert"><span>✓ $50 United Hotel Credit (${state.uaHotelCredits} left)</span><button type="button" class="btn-credit-used" data-act="use-ua">Mark $50 Used</button></div>`;
+      }
+      if (card.id === 'ua' && cat === 'flight_united_direct') {
+        dollarVal += 40; // Factor in free checked bag + Group 2 priority value
       }
 
-      function loadState() {
-        try {
-          var raw = window.localStorage.getItem(STORAGE_KEY)
-            || window.localStorage.getItem('cardTravelHelper_v4')
-            || window.localStorage.getItem('cardTravelHelper_v3');
-          if (!raw) return;
-          applyStateObj(JSON.parse(raw));
-        } catch (e) {}
-      }
-
-      function saveState(customMsg) {
-        try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(getStateObj()));
-          showToast(customMsg || 'Saved offline on device');
-        } catch (e) {}
-      }
-
-      function showTab(name) {
-        var tabs = ['picker', 'credit', 'value', 'sheet'];
-        var btns = document.querySelectorAll('.tab');
-        for (var i = 0; i < tabs.length; i++) {
-          var active = (tabs[i] === name);
-          document.getElementById('view-' + tabs[i]).classList.toggle('hidden', !active);
-          btns[i].classList.toggle('active', active);
-          btns[i].setAttribute('aria-selected', active ? 'true' : 'false');
-        }
-      }
-
-      function fmtMoney(val) {
-        return '$' + val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      }
-
-      function buildCreditBanner(text) {
-        return '<div class="credit-alert">'
-          + '<span>' + text + '</span>'
-          + '<button type="button" class="btn-credit-used" data-action="mark-credit-used">Mark Used</button>'
-          + '</div>';
-      }
-
-      function calcCard() {
-        var cat = document.getElementById('cat').value;
-        var everydayVals = ['groceries', 'dining', 'gas', 'drugstores', 'home_dept', 'big_box_online', 'bills_streaming_transit', 'ent_fitness', 'wallets_paypal', 'electronics'];
-        if (everydayVals.indexOf(cat) !== -1) return;
-        var amt = numVal('amt');
-        var discUsed = Math.min(1500, numVal('discUsed'));
-        var hasCredit = document.getElementById('hasCredit').checked;
-        var out = document.getElementById('picker-out');
-        var isDiscCat = (cat === 'discover_5');
-        document.getElementById('discCapBox').style.opacity = isDiscCat ? '1' : '0.6';
-        document.getElementById('discActionBox').classList.toggle('hidden', !isDiscCat);
-
-        // Calculate Discover exact earnings for this purchase
-        var discCash = amt * 0.01;
-        var discRateLabel = '1% cash back';
-        var discNote = 'Earns 1% cash back (' + fmtMoney(discCash) + ') on non-bonus spend.';
-        if (isDiscCat) {
-          var remCap = Math.max(0, 1500 - discUsed);
-          var at5 = Math.min(amt, remCap);
-          var at1 = Math.max(0, amt - at5);
-          discCash = (at5 * 0.05) + (at1 * 0.01);
-          var effPct = amt > 0 ? ((discCash / amt) * 100).toFixed(2).replace(/\.00$/, '') : '5';
-          discRateLabel = effPct + '% effective cash back';
-
-          if (remCap === 0) {
-            discNote = 'Quarterly $1,500 cap is maxed out — this earns only 1% (' + fmtMoney(discCash) + '). Switch to Venture X (2x)!';
-          } else if (at1 > 0) {
-            discNote = 'Split earn: ' + fmtMoney(at5) + ' at 5% (' + fmtMoney(at5 * 0.05) + ') + ' + fmtMoney(at1) + ' at 1% (' + fmtMoney(at1 * 0.01) + ') after hitting the $1,500 cap.';
-          } else {
-            discNote = 'Full 5% bonus applies (' + fmtMoney(remCap - at5) + ' left in your $1,500 quarterly cap after this purchase).';
-          }
-        }
-
-        // Baseline dollar equivalents (1c per Venture mile floor, ~1.2c per United mile typical)
-        var vx2Miles = Math.round(amt * 2);
-        var vx5Miles = Math.round(amt * 5);
-        var vx10Miles = Math.round(amt * 10);
-
-        var ua1Miles = Math.round(amt * 1);
-        var ua2Miles = Math.round(amt * 2);
-        var ua7Miles = Math.round(amt * 7); // 2x card + 5x general MileagePlus member
-
-        var cards = [];
-
-        if (cat === 'flight_united_direct') {
-          cards = [
-            {
-              cls: 'united',
-              badge: 'Direct at United.com',
-              title: 'United Explorer Card',
-              stats: 'Earn ~' + ua7Miles.toLocaleString() + ' United Miles (~' + fmtMoney(ua7Miles * 0.012) + ' val) + Free Bag (~$80-$100)',
-              note: '2x card miles (' + ua2Miles.toLocaleString() + ') + ~5x MileagePlus member miles (' + Math.round(amt * 5).toLocaleString() + '). Keeps free checked bag, Group 2 boarding, and direct app rebooking.',
-              score: 100
-            },
-            {
-              cls: '',
-              badge: 'Direct Airline Spend',
-              title: 'Capital One Venture X',
-              stats: 'Earn ' + vx2Miles.toLocaleString() + ' Venture Miles (2x = ' + fmtMoney(amt * 0.02) + ' baseline val)',
-              note: 'Earns 2x when booking direct on United.com (note: Venture X only earns 5x inside Capital One Travel, which strips your free United checked bag).',
-              score: 55
-            },
-            {
-              cls: 'discover',
-              badge: 'General Spend',
-              title: 'Discover Card',
-              stats: 'Earn ' + fmtMoney(discCash) + ' Cash Back (' + discRateLabel + ')',
-              note: 'No airline perks, free bags, or trip delay protections.',
-              score: 10
-            }
-          ];
-        } else if (cat === 'flight_c1_portal') {
-          var netPortalFlight = hasCredit ? Math.max(0, amt - 300) : amt;
-          var flightCreditBanner = hasCredit
-            ? buildCreditBanner('✓ $300 Credit Available: Use on non-United flights (earns ' + Math.round(netPortalFlight * 5).toLocaleString() + ' miles on remaining ' + fmtMoney(netPortalFlight) + ')')
-            : '';
-          cards = [
-            {
-              cls: '',
-              badge: 'Capital One Travel Portal',
-              title: 'Capital One Venture X',
-              stats: 'Earn ' + vx5Miles.toLocaleString() + ' Venture Miles (5x = ' + fmtMoney(amt * 0.05) + ' baseline val)',
-              note: 'Best choice inside Capital One Travel: 5x miles plus 24-hr price matching and price-drop protection. (Avoid for United flights if checking a bag.)' + flightCreditBanner,
-              score: 100
-            },
-            {
-              cls: 'united',
-              badge: 'Portal Booking',
-              title: 'United Explorer Card',
-              stats: 'Earn ' + ua1Miles.toLocaleString() + ' United Miles (1x = ~' + fmtMoney(ua1Miles * 0.012) + ' val)',
-              note: 'Only earns 2x when booked directly with United — drops to 1x through third-party portals.',
-              score: 25
-            },
-            {
-              cls: 'discover',
-              badge: 'Portal Booking',
-              title: 'Discover Card',
-              stats: 'Earn ' + fmtMoney(discCash) + ' Cash Back (' + discRateLabel + ')',
-              note: 'Earns 1% cash back with no trip delay or baggage insurance.',
-              score: 15
-            }
-          ];
-        } else if (cat === 'flight_other_direct') {
-          cards = [
-            {
-              cls: '',
-              badge: 'Flexible 2x Travel',
-              title: 'Capital One Venture X',
-              stats: 'Earn ' + vx2Miles.toLocaleString() + ' Venture Miles (2x = ' + fmtMoney(amt * 0.02) + ' baseline val)',
-              note: 'Best choice when booking direct with Delta, American, Alaska, Southwest, or Expedia: earns 2x transferable miles plus trip delay insurance.',
-              score: 100
-            },
-            {
-              cls: 'united',
-              badge: 'Non-United Airline',
-              title: 'United Explorer Card',
-              stats: 'Earn ' + ua1Miles.toLocaleString() + ' United Miles (1x = ~' + fmtMoney(ua1Miles * 0.012) + ' val)',
-              note: 'Drops to 1x on non-United airlines and third-party OTAs.',
-              score: 35
-            },
-            {
-              cls: 'discover',
-              badge: 'General Spend',
-              title: 'Discover Card',
-              stats: 'Earn ' + fmtMoney(discCash) + ' Cash Back (' + discRateLabel + ')',
-              note: 'Earns 1% cash back with no travel insurance.',
-              score: 15
-            }
-          ];
-        } else if (cat === 'hotel_c1_portal') {
-          var netCreditAmt = hasCredit ? Math.max(0, amt - 300) : amt;
-          var netPortalMiles = Math.round(netCreditAmt * 10);
-          var creditBanner = hasCredit
-            ? buildCreditBanner('✓ $300 Credit Available: #1 place to burn it (earns ' + netPortalMiles.toLocaleString() + ' miles on remaining ' + fmtMoney(netCreditAmt) + ')')
-            : '';
-          cards = [
-            {
-              cls: '',
-              badge: 'Capital One Travel Portal',
-              title: 'Capital One Venture X',
-              stats: 'Earn ' + vx10Miles.toLocaleString() + ' Venture Miles (10x = ' + fmtMoney(amt * 0.10) + ' baseline val)',
-              note: 'Best choice: 10x miles in Capital One Travel and the #1 place to apply your $300 annual travel credit.' + creditBanner,
-              score: 100
-            },
-            {
-              cls: 'united',
-              badge: 'Hotel / Portal Stay',
-              title: 'United Explorer Card',
-              stats: 'Earn ' + ua2Miles.toLocaleString() + ' United Miles (2x = ~' + fmtMoney(ua2Miles * 0.012) + ' val)',
-              note: 'Earns 2x on hotel stays, far behind Venture X 10x in the portal.',
-              score: 30
-            },
-            {
-              cls: 'discover',
-              badge: 'General Spend',
-              title: 'Discover Card',
-              stats: 'Earn ' + fmtMoney(discCash) + ' Cash Back (' + discRateLabel + ')',
-              note: 'Earns 1% cash back unless hotels are an active 5% quarterly category.',
-              score: 15
-            }
-          ];
-        } else if (cat === 'hotel_united_portal') {
-          var uaCredits = parseInt(document.getElementById('uaHotelCredits').value, 10) || 0;
-          var ok = (uaCredits > 0 && amt >= 50);
-          var netUa = ok ? (amt - 50) : amt;
-          var ua5Miles = Math.round(netUa * 5);
-
-          var uaBanner = ok
-            ? '<div class="credit-alert">'
-              + '<span>✓ $50 Hotel Credit Applies (' + uaCredits + ' left): Earns ' + ua5Miles.toLocaleString() + ' miles on net ' + fmtMoney(netUa) + '</span>'
-              + '<button type="button" class="btn-credit-used" data-action="mark-ua-credit-used">Mark $50 Used</button>'
-              + '</div>'
-            : '';
-
-          cards = [
-            {
-              cls: 'united',
-              badge: 'United Hotels (Prepaid)',
-              title: 'United Explorer Card',
-              stats: 'Earn ' + ua5Miles.toLocaleString() + ' United Miles (5x = ~' + fmtMoney(ua5Miles * 0.012) + ' val)' + (ok ? ' + $50 Back' : ''),
-              note: '3x portal + 2x card on prepaid "Pay Now" stays (no miles on the $50 refunded portion; forfeits hotel loyalty points & elite nights).' + uaBanner,
-              score: ok ? 100 : 75
-            },
-            {
-              cls: '',
-              badge: 'Alternative',
-              title: 'Capital One Venture X',
-              stats: 'Earn ' + vx2Miles.toLocaleString() + ' Venture Miles (2x = ' + fmtMoney(amt * 0.02) + ' baseline val)',
-              note: '2x inside United Hotels (or switch to Capital One Travel for 10x once your $50 credits are used).',
-              score: ok ? 50 : 100
-            },
-            {
-              cls: 'discover',
-              badge: 'General Spend',
-              title: 'Discover Card',
-              stats: 'Earn ' + fmtMoney(discCash) + ' Cash Back (' + discRateLabel + ')',
-              note: 'Earns 1% cash back unless hotels are an active 5% quarterly category.',
-              score: 15
-            }
-          ];
-        } else if (cat === 'hotel_direct') {
-          cards = [
-            {
-              cls: '',
-              badge: 'Direct Hotel Website',
-              title: 'Capital One Venture X',
-              stats: 'Earn ' + vx2Miles.toLocaleString() + ' Venture Miles (2x = ' + fmtMoney(amt * 0.02) + ' baseline val)',
-              note: 'Best choice when booking direct (Marriott, Hilton, Hyatt, etc.): earns flexible 2x miles while keeping your hotel loyalty points and elite night credits.',
-              score: 100
-            },
-            {
-              cls: 'united',
-              badge: 'Direct Hotel Website',
-              title: 'United Explorer Card',
-              stats: 'Earn ' + ua2Miles.toLocaleString() + ' United Miles (2x = ~' + fmtMoney(ua2Miles * 0.012) + ' val)',
-              note: 'Matches Venture X at 2x on hotel stays — good backup if pushing for the $10k/$20k United annual spend milestones.',
-              score: 75
-            },
-            {
-              cls: 'discover',
-              badge: 'General Spend',
-              title: 'Discover Card',
-              stats: 'Earn ' + fmtMoney(discCash) + ' Cash Back (' + discRateLabel + ')',
-              note: 'Earns 1% cash back.',
-              score: 20
-            }
-          ];
-        } else if (cat === 'rental') {
-          cards = [
-            {
-              cls: '',
-              badge: 'Capital One Travel Portal',
-              title: 'Capital One Venture X',
-              stats: 'Earn ' + vx10Miles.toLocaleString() + ' Venture Miles (10x = ' + fmtMoney(amt * 0.10) + ' baseline val)',
-              note: 'Best choice: 10x miles in portal (or 2x = ' + vx2Miles.toLocaleString() + ' miles direct) plus primary auto rental collision damage waiver (CDW).',
-              score: 100
-            },
-            {
-              cls: 'united',
-              badge: 'Direct Rental',
-              title: 'United Explorer Card',
-              stats: 'Earn ' + ua1Miles.toLocaleString() + ' United Miles (1x = ~' + fmtMoney(ua1Miles * 0.012) + ' val) + Primary CDW',
-              note: 'Also includes primary rental collision coverage, but earns only 1x miles vs. 10x in portal (or 2x direct) on Venture X.',
-              score: 40
-            },
-            {
-              cls: 'discover',
-              badge: 'General Spend',
-              title: 'Discover Card',
-              stats: 'Earn ' + fmtMoney(discCash) + ' Cash Back (' + discRateLabel + ')',
-              note: 'Earns 1% cash back and does not include primary rental car collision coverage.',
-              score: 10
-            }
-          ];
-        } else if (cat === 'discover_5') {
-          var vxVal = amt * 0.02;
-          var discWins = discCash >= vxVal;
-          cards = [
-            {
-              cls: 'discover',
-              badge: 'Quarterly 5% Category',
-              title: 'Discover Card',
-              stats: 'Earn ' + fmtMoney(discCash) + ' Cash Back (' + discRateLabel + ')',
-              note: discNote,
-              score: discWins ? 100 : 50
-            },
-            {
-              cls: '',
-              badge: 'Default Catch-All',
-              title: 'Capital One Venture X',
-              stats: 'Earn ' + vx2Miles.toLocaleString() + ' Venture Miles (2x = ' + fmtMoney(vxVal) + ' baseline val)',
-              note: discWins
-                ? 'Strong runner-up if you prefer transferable travel miles over cash back (or once Discover hits $1,500).'
-                : 'Winner here because your Discover $1,500 quarterly 5% cap is already maxed out!',
-              score: discWins ? 70 : 100
-            },
-            {
-              cls: 'united',
-              badge: 'General Spend',
-              title: 'United Explorer Card',
-              stats: 'Earn ' + ua1Miles.toLocaleString() + ' United Miles (1x = ~' + fmtMoney(ua1Miles * 0.012) + ' val)',
-              note: 'Earns 1x on general categories (2x only on dining, hotels, and United).',
-              score: 20
-            }
-          ];
-        } else if (cat === 'dining') {
-          cards = [
-            {
-              cls: '',
-              badge: 'Flexible 2x Miles',
-              title: 'Capital One Venture X',
-              stats: 'Earn ' + vx2Miles.toLocaleString() + ' Venture Miles (2x = ' + fmtMoney(amt * 0.02) + ' baseline val)',
-              note: 'Best choice: 2x transferable Capital One miles give you more flexibility than single-airline miles.',
-              score: 100
-            },
-            {
-              cls: 'united',
-              badge: '2x Dining Bonus',
-              title: 'United Explorer Card',
-              stats: 'Earn ' + ua2Miles.toLocaleString() + ' United Miles (2x = ~' + fmtMoney(ua2Miles * 0.012) + ' val)',
-              note: 'Matches Venture X at 2x on restaurants — good alternative only if you are close to the $10k/$20k United annual spend milestones.',
-              score: 80
-            },
-            {
-              cls: 'discover',
-              badge: 'Non-Bonus Spend',
-              title: 'Discover Card',
-              stats: 'Earn ' + fmtMoney(discCash) + ' Cash Back (' + discRateLabel + ')',
-              note: 'Earns 1% cash back unless restaurants are an active 5% quarterly category.',
-              score: 20
-            }
-          ];
-        } else {
-          cards = [
-            {
-              cls: '',
-              badge: 'Default Catch-All',
-              title: 'Capital One Venture X',
-              stats: 'Earn ' + vx2Miles.toLocaleString() + ' Venture Miles (2x = ' + fmtMoney(amt * 0.02) + ' baseline val)',
-              note: 'Best choice: flat 2x miles on groceries, gas, insurance, utilities, and bills with zero category tracking.',
-              score: 100
-            },
-            {
-              cls: 'united',
-              badge: 'Non-Bonus Spend',
-              title: 'United Explorer Card',
-              stats: 'Earn ' + ua1Miles.toLocaleString() + ' United Miles (1x = ~' + fmtMoney(ua1Miles * 0.012) + ' val)',
-              note: 'Drops to 1x on groceries, gas, and everyday bills.',
-              score: 40
-            },
-            {
-              cls: 'discover',
-              badge: 'Non-Bonus Spend',
-              title: 'Discover Card',
-              stats: 'Earn ' + fmtMoney(discCash) + ' Cash Back (' + discRateLabel + ')',
-              note: 'Earns 1% cash back outside active 5% quarterly categories.',
-              score: 20
-            }
-          ];
-        }
-
-        cards.sort(function(a, b) { return b.score - a.score; });
-
-        var rankLabels = ['#1 Top Pick', '#2 Runner-Up', '#3 Third'];
-        var html = '';
-
-        for (var j = 0; j < cards.length; j++) {
-          var c = cards[j];
-          var rankClass = (j === 0) ? '' : (' rank-' + (j + 1));
-          var tagClass = 'rank-tag-' + (j + 1);
-
-          if (j === 1) {
-            html += '<div class="divider-label">Full Wallet Comparison</div>';
-          }
-
-          html += '<div class="result-box ' + c.cls + rankClass + '">'
-            + '<span class="res-badge ' + tagClass + '">' + rankLabels[j] + '</span>'
-            + '<span class="res-badge">' + esc(c.badge) + '</span>'
-            + '<div class="res-title">Use ' + esc(c.title) + '</div>'
-            + '<div class="res-stats">' + esc(c.stats) + '</div>'
-            + '<div class="res-note">' + c.note + '</div>'
-            + '</div>';
-        }
-
-        out.innerHTML = html;
-      }
-
-      function calcCredit() {
-        var type = document.getElementById('tripType').value;
-        var cost = numVal('tripCost');
-        var hasCredit = document.getElementById('hasCredit').checked;
-        var bag = document.getElementById('checkBag').checked;
-        var out = document.getElementById('credit-out');
-
-        document.getElementById('bagRow').style.display = (type === 'united_flight') ? 'flex' : 'none';
-
-        if (type === 'resort') {
-          var uaCredits = parseInt(document.getElementById('uaHotelCredits').value, 10) || 0;
-          if (hasCredit) {
-            var netResort = Math.max(0, cost - 300);
-            out.className = 'result-box';
-            out.innerHTML = '<div class="res-badge">#1 Priority: $300 Venture X Credit</div>'
-              + '<div class="res-title">Book via Capital One Travel (Venture X)</div>'
-              + '<div class="res-stats">$300 Credit Used + ' + Math.round(netResort * 10).toLocaleString() + ' Miles Earned (10x on $' + netResort.toLocaleString() + ')</div>'
-              + '<div class="res-note">Burn your $300 Venture X credit first—you lose zero airline perks and earn 10x flexible miles on every dollar above $300.</div>';
-          } else if (uaCredits > 0 && cost >= 50) {
-            var netUaResort = cost - 50;
-            out.className = 'result-box united';
-            out.innerHTML = '<div class="res-badge">#2 Priority: $50 United Hotel Credit (' + uaCredits + ' Left)</div>'
-              + '<div class="res-title">Book Prepaid via United Hotels (United Explorer)</div>'
-              + '<div class="res-stats">$50 Credit Used + ' + Math.round(netUaResort * 5).toLocaleString() + ' United Miles (5x on $' + netUaResort.toLocaleString() + ')</div>'
-              + '<div class="res-note">Select "Pay Now" to trigger $50 back + 5x miles on the remaining balance (forfeits hotel points/elite nights).'
-              + (uaCredits === 2 && cost >= 100 ? ' <strong>Tip:</strong> Split a multi-night stay into two $50+ prepaid bookings to capture both $50 credits ($100 total).' : '')
-              + '</div>';
-          } else {
-            out.className = 'result-box';
-            out.innerHTML = '<div class="res-badge">All Portal Credits Used</div>'
-              + '<div class="res-title">Book via Capital One Travel (Venture X)</div>'
-              + '<div class="res-stats">' + Math.round(cost * 10).toLocaleString() + ' Miles Earned (10x on $' + cost.toLocaleString() + ')</div>'
-              + '<div class="res-note">Capital One Travel (10x) beats United Hotels (5x) once credits are spent—unless chasing hotel elite nights by booking direct (2x).</div>';
-          } 
-        }else if (type === 'legacy_flight') {
-          var netFlight = hasCredit ? Math.max(0, cost - 300) : cost;
-          out.className = 'result-box';
-          out.innerHTML = '<div class="res-badge">Great Use of $300 Credit</div>'
-            + '<div class="res-title">Book via Capital One Travel (Venture X)</div>'
-            + '<div class="res-stats">' + (hasCredit ? '$300 Credit Used + ' : '') + Math.round(netFlight * 5).toLocaleString() + ' Miles Earned (5x on $' + netFlight.toLocaleString() + ')</div>'
-            + '<div class="res-note">Since you have no elite perks to lose on Delta/American/Alaska, using your $300 credit here is clean and includes 24-hr price-match protection.</div>';
-        } else {
-          out.className = 'result-box united';
-          if (bag) {
-            out.innerHTML = '<div class="res-badge">Protect Your United Perks</div>'
-              + '<div class="res-title">Book Direct on United Explorer Card</div>'
-              + '<div class="res-stats">Save ~$80-$100 in Bag Fees + Earn ~' + Math.round(cost * 7).toLocaleString() + ' United Miles</div>'
-              + '<div class="res-note"><strong>Do not use your $300 Venture X credit here.</strong> Portal bookings strip your free checked bag on United and complicate rebooking during ORD/DEN delays. Save your $300 credit for your resort or non-United flights.</div>';
-          } else {
-            out.innerHTML = '<div class="res-badge">Direct Still Preferred</div>'
-              + '<div class="res-title">Book Direct on United Explorer (Unless Credit Expires Soon)</div>'
-              + '<div class="res-stats">~' + Math.round(cost * 7).toLocaleString() + ' United Miles + Direct App Rebooking</div>'
-              + '<div class="res-note">Even carry-on only, booking direct gives instant United app rebooking during weather delays. Only burn your $300 Venture X credit on a United flight if the credit is expiring soon and you have no resort or non-United trip left.</div>';
-          }
-        }
-      }
-
-      function calcValue() {
-        var prog = document.getElementById('prog').value;
-        var pts = numVal('pts');
-        var out = document.getElementById('value-out');
-
-        if (prog === 'vx') {
-          var floor = pts * 0.01;
-          var sweet = pts * 0.018;
-          var biz = pts * 0.025;
-          out.innerHTML = '<div class="result-box"><span class="res-badge">1.0c / Mile Baseline</span>'
-            + '<div class="res-title">Travel Eraser / Portal Offset: ' + fmtMoney(floor) + '</div>'
-            + '<div class="res-note">Book any travel on Venture X (earning 2x-10x first), then erase the charge at 1c per mile within 90 days.</div></div>'
-            + '<div class="result-box rank-2"><span class="res-badge">~1.7c-2.5c+ / Mile Sweet Spots</span>'
-            + '<div class="res-title">1:1 Airline Transfer Value: $' + sweet.toLocaleString(undefined, { maximumFractionDigits: 0 }) + ' - $' + biz.toLocaleString(undefined, { maximumFractionDigits: 0 }) + '</div>'
-            + '<div class="res-note"><strong>Top Capital One 1:1 Sweet Spots:</strong><br/>'
-            + '• <strong>Air Canada Aeroplan:</strong> Star Alliance / United flights with no fuel surcharges.<br/>'
-            + '• <strong>Air France / KLM Flying Blue:</strong> Monthly Promo Rewards to Europe from ~18.75k-25k miles.<br/>'
-            + '• <strong>British Airways / Avios:</strong> Short-haul AA and Alaska nonstop hops.<br/>'
-            + '• <strong>Turkish Miles&amp;Smiles / Virgin Red:</strong> Domestic United awards and Delta partner sweet spots.</div></div>';
-        } else {
-          var econ = pts * 0.012;
-          var saver = pts * 0.016;
-          var polaris = pts * 0.024;
-          out.innerHTML = '<div class="result-box united"><span class="res-badge">~1.2c / Mile Typical</span>'
-            + '<div class="res-title">Standard Economy Award Value: ~$' + econ.toLocaleString(undefined, { maximumFractionDigits: 0 }) + '</div>'
-            + '<div class="res-note">Standard domestic United economy redemptions (note: United Explorer unlocks expanded <strong>XN saver inventory</strong> not visible to non-cardholders).</div></div>'
-            + '<div class="result-box rank-2 united"><span class="res-badge">~1.6c-2.4c+ / Mile Sweet Spots</span>'
-            + '<div class="res-title">Saver &amp; International Partner Value: $' + saver.toLocaleString(undefined, { maximumFractionDigits: 0 }) + ' - $' + polaris.toLocaleString(undefined, { maximumFractionDigits: 0 }) + '</div>'
-            + '<div class="res-note"><strong>Top United MileagePlus Sweet Spots:</strong><br/>'
-            + '• <strong>Cardmember XN Saver Awards:</strong> Extra economy award seats on peak ORD/DEN dates.<br/>'
-            + '• <strong>Transatlantic / Japan Partner Business:</strong> 80k-100k miles each way on Lufthansa, Swiss, or ANA with low taxes.<br/>'
-            + '• <strong>Close-In Domestic Flights:</strong> High cash prices right before departure often stay low in miles.</div></div>';
-        }
-      }
-
-      // Event Listeners
-      document.getElementById('cat').addEventListener('change', calcCard);
-      document.getElementById('amt').addEventListener('input', calcCard);
-      document.getElementById('discUsed').addEventListener('input', function() {
-        saveState();
-        calcCard();
-      });
-      document.getElementById('discNoteInput').addEventListener('input', function() {
-        saveState('Quarterly note saved');
-      });
-
-      document.getElementById('logDiscBtn').addEventListener('click', function() {
-        var amt = numVal('amt');
-        var cur = Math.min(1500, numVal('discUsed'));
-        var next = Math.min(1500, +(cur + amt).toFixed(2));
-        document.getElementById('discUsed').value = next;
-        saveState('Added $' + amt.toFixed(2) + ' to Discover Qtr ($' + next.toFixed(2) + ' / $1,500)');
-        calcCard();
-      });
-
-      document.getElementById('resetDiscBtn').addEventListener('click', function() {
-        document.getElementById('discUsed').value = 0;
-        saveState('Discover quarterly spend reset to $0');
-        calcCard();
-      });
-
-      document.getElementById('picker-out').addEventListener('click', function(e) {
-        if (e.target && e.target.getAttribute('data-action') === 'mark-credit-used') {
-          document.getElementById('hasCredit').checked = false;
-          saveState('$300 Venture X credit marked as used');
-          calcCard();
-          calcCredit();
-        }
-      });
-
-      document.getElementById('tripType').addEventListener('change', calcCredit);
-      document.getElementById('tripCost').addEventListener('input', calcCredit);
-      document.getElementById('hasCredit').addEventListener('change', function() {
-        saveState();
-        calcCredit();
-        calcCard();
-      });
-      document.getElementById('checkBag').addEventListener('change', function() {
-        saveState();
-        calcCredit();
-      });
-
-      document.getElementById('prog').addEventListener('change', function() {
-        saveState();
-        calcValue();
-      });
-      document.getElementById('pts').addEventListener('input', function() {
-        saveState();
-        calcValue();
-      });
-
-      document.getElementById('exportBtn').addEventListener('click', function() {
-        var code = JSON.stringify(getStateObj());
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(code).then(function() {
-            showToast('Backup code copied to clipboard!');
-          }).catch(function() {
-            window.prompt('Copy your backup code:', code);
-          });
-        } else {
-          window.prompt('Copy your backup code:', code);
-        }
-      });
-
-      document.getElementById('importBtn').addEventListener('click', function() {
-        var pasted = window.prompt('Paste your saved backup code:');
-        if (!pasted) return;
-        try {
-          var parsed = JSON.parse(pasted);
-          applyStateObj(parsed);
-          saveState('Settings restored from backup!');
-          calcCard();
-          calcCredit();
-          calcValue();
-        } catch (e) {
-          showToast('Invalid backup code');
-        }
-      });
-      document.getElementById('uaHotelCredits').addEventListener('change', function() {
-        calcCard();
-        calcCredit();
-      });
-
-      document.getElementById('picker-out').addEventListener('click', function(e) {
-        if (e.target && e.target.getAttribute('data-action') === 'mark-ua-credit-used') {
-          var sel = document.getElementById('uaHotelCredits');
-          var next = Math.max(0, (parseInt(sel.value, 10) || 0) - 1);
-          sel.value = String(next);
-          showToast('$50 United hotel credit marked used (' + next + ' left)');
-          calcCard();
-          calcCredit();
-        }
-      });
-
-      // Initialize
-      loadState();
-      calcCard();
-      calcCredit();
-      calcValue();
-    })();
-  </script>
- <script>
-  (function() {
-    var PERKS_KEY = 'smartSwipePerks_v2';
-
-    // 1. Compact 5-tab mobile labels
-    var labels = ['1. Card', '2. Credits', '3. Value', '4. Sheet', '5. Perks'];
-    var tabBar = document.querySelector('.tabs');
-    tabBar.insertAdjacentHTML(
-      'beforeend',
-      '<button type="button" role="tab" aria-selected="false" class="tab" data-tab="perks">5. Perks</button>'
-    );
-    var allTabs = tabBar.querySelectorAll('.tab');
-    for (var i = 0; i < allTabs.length; i++) {
-      if (labels[i]) allTabs[i].textContent = labels[i];
-    }
-
-    // 2. Focused quick-glance layout grouped by Card & frequency
-    var perksHtml =
-      '<div id="view-perks" class="hidden">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-          '<span style="font-size:0.82rem;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.04em;">Perks &amp; Reset Checklist</span>' +
-          '<button type="button" class="btn-sm btn-outline" id="resetPerksBtn" style="padding:5px 9px;font-size:0.74rem;">Reset Checks</button>' +
-        '</div>' +
-
-        // DISCOVER (Quarterly checkboxes + Ongoing bullets)
-        '<div class="result-box discover" style="margin-top:8px;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
-            '<span class="pill p-dc">Discover it Cash Back</span>' +
-            '<a href="https://www.discover.com/credit-cards/cash-back/cashback-calendar.html?vcmpgn=discover_five&link=%2Fweb%2Frewards%2F5percent%2F" target="_blank" rel="noopener noreferrer" class="btn-sm btn-reset" style="padding:4px 8px;font-size:0.74rem;">5% Calendar ↗</a>' +
-          '</div>' +
-          '<div class="res-note" style="margin-top:4px;"><strong>Quarterly (Q1–Q4):</strong> Activate 5% Categories before spending ($1,500/qtr cap; Q1 2027 is Grocery Stores, Home Improvement &amp; Dept. Stores):</div>' +
-          '<div style="display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 8px;">' +
-            '<label class="check-row" style="margin-top:0;"><input type="checkbox" data-perk="dc_q1" /><span><strong>Q1</strong></span></label>' +
-            '<label class="check-row" style="margin-top:0;"><input type="checkbox" data-perk="dc_q2" /><span><strong>Q2</strong></span></label>' +
-            '<label class="check-row" style="margin-top:0;"><input type="checkbox" data-perk="dc_q3" /><span><strong>Q3</strong></span></label>' +
-            '<label class="check-row" style="margin-top:0;"><input type="checkbox" data-perk="dc_q4" /><span><strong>Q4</strong></span></label>' +
-          '</div>' +
-          '<div class="res-note">' +
-            '• <strong>Ongoing:</strong> Redeem for Discounted Gift Cards (5%–20% bonus value in portal).<br/>' +
-            '• <strong>Ongoing:</strong> Capital One Café Discount (50% off handcrafted drinks with Discover).<br/>' +
-            '• <strong>Ongoing:</strong> Free FICO Score &amp; SSN/dark web alerts in app.' +
-          '</div>' +
-        '</div>' +
-
-        // UNITED EXPLORER (Anniversary checkboxes + Calendar-year & 4-yr bullets)
-        '<div class="result-box united">' +
-          '<span class="pill p-ua" style="margin-bottom:6px;">United Explorer</span>' +
-          '<label class="check-row" style="margin-top:6px;"><input type="checkbox" data-perk="ua_h1" /><span><strong>Anniversary:</strong> $50 Hotel Credit #1 — Prepaid stay ($50+) via United Hotels.</span></label>' +
-          '<label class="check-row"><input type="checkbox" data-perk="ua_h2" /><span><strong>Anniversary:</strong> $50 Hotel Credit #2 — Second prepaid stay ($50+) via United Hotels.</span></label>' +
-          '<label class="check-row"><input type="checkbox" data-perk="ua_club1" /><span><strong>Anniversary:</strong> United Club Pass #1 — Auto-added to United app Wallet (must fly United/partner).</span></label>' +
-          '<label class="check-row"><input type="checkbox" data-perk="ua_club2" /><span><strong>Anniversary:</strong> United Club Pass #2 — Auto-added to United app Wallet (must fly United/partner).</span></label>' +
-          '<div class="res-note" style="margin-top:10px;border-top:1px solid #e2e8f0;padding-top:8px;">' +
-            '• <strong>Calendar Year (Jan 1–Dec 31):</strong> $10k spend → $100 TravelBank credit; $20k spend → 10k-mile award discount <em>(only chase if already close via United flights)</em>.<br/>' +
-            '• <strong>Every 4 Years:</strong> Global Entry / TSA PreCheck / NEXUS (up to $120) — use for yourself or a partner/friend.' +
-          '</div>' +
-        '</div>' +
-
-        // CAPITAL ONE VENTURE X (Anniversary checkbox + Ongoing/4-yr bullets)
-        '<div class="result-box">' +
-          '<span class="pill p-vx" style="margin-bottom:6px;">Capital One Venture X</span>' +
-          '<label class="check-row" style="margin-top:6px;"><input type="checkbox" data-perk="vx_300" /><span><strong>Anniversary:</strong> $300 Travel Credit — Book any hotel, flight, or rental car in Capital One Travel.</span></label>' +
-          '<div class="res-note" style="margin-top:10px;border-top:1px solid #dbeafe;padding-top:8px;">' +
-            '• <strong>Anniversary (Auto):</strong> 10,000 Anniversary Miles auto-deposit after renewal ($100+ value).<br/>' +
-            '• <strong>Every 4 Years:</strong> Global Entry / TSA PreCheck / NEXUS (up to $120) — use second card for yourself or a partner/friend.<br/>' +
-            '• <strong>Ongoing:</strong> Unlimited Capital One Lounge &amp; Priority Pass access (enroll once).' +
-          '</div>' +
-        '</div>' +
-
-        '<div class="saved-toast" id="toast-5"></div>' +
-      '</div>';
-
-    document.getElementById('view-sheet').insertAdjacentHTML('afterend', perksHtml);
-
-    // 3. 5-tab navigation
-    var tabNames = ['picker', 'credit', 'value', 'sheet', 'perks'];
-    allTabs.forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        var target = btn.getAttribute('data-tab');
-        for (var j = 0; j < tabNames.length; j++) {
-          var v = document.getElementById('view-' + tabNames[j]);
-          if (v) v.classList.toggle('hidden', tabNames[j] !== target);
-        }
-        allTabs.forEach(function(b) {
-          var active = (b === btn);
-          b.classList.toggle('active', active);
-          b.setAttribute('aria-selected', active ? 'true' : 'false');
-        });
-      });
-    });
-
-    // 4. Save & reset checkboxes in localStorage
-    var boxes = document.querySelectorAll('#view-perks input[type="checkbox"]');
-    function loadPerks() {
-      try {
-        var saved = JSON.parse(localStorage.getItem(PERKS_KEY) || '{}');
-        boxes.forEach(function(cb) {
-          cb.checked = !!saved[cb.getAttribute('data-perk')];
-        });
-      } catch (e) {}
-    }
-
-    function savePerks(msg) {
-      try {
-        var data = {};
-        boxes.forEach(function(cb) {
-          data[cb.getAttribute('data-perk')] = cb.checked;
-        });
-        localStorage.setItem(PERKS_KEY, JSON.stringify(data));
-        var t = document.getElementById('toast-5');
-        if (t) {
-          t.textContent = msg || 'Saved on device';
-          clearTimeout(t._t);
-          t._t = setTimeout(function() { t.textContent = ''; }, 2000);
-        }
-      } catch (e) {}
-    }
-
-    boxes.forEach(function(cb) {
-      cb.addEventListener('change', function() { savePerks(); });
-    });
-
-    document.getElementById('resetPerksBtn').addEventListener('click', function() {
-      boxes.forEach(function(cb) { cb.checked = false; });
-      savePerks('Checkboxes reset');
-    });
-
-    loadPerks();
-  })();
-</script> 
-<script>
-  (function() {
-    var PERKS_KEY = 'smartSwipePerks_v2';
-    var vxCheckTab2 = document.getElementById('hasCredit');
-    var uaSelectTab2 = document.getElementById('uaHotelCredits');
-    var vxCheckTab5 = document.querySelector('[data-perk="vx_300"]');
-    var uaCheck1Tab5 = document.querySelector('[data-perk="ua_h1"]');
-    var uaCheck2Tab5 = document.querySelector('[data-perk="ua_h2"]');
-    var isSyncing = false;
-
-    function persistAllCreditStorage(vxAvail, uaLeft) {
-      var data = {};
-      document.querySelectorAll('#view-perks input[type="checkbox"]').forEach(function(cb) {
-        data[cb.getAttribute('data-perk')] = cb.checked;
-      });
-      try { localStorage.setItem(PERKS_KEY, JSON.stringify(data)); } catch (e) {}
-
-      try {
-        var mainState = JSON.parse(localStorage.getItem('cardTravelHelper_v5') || '{}');
-        if (typeof vxAvail === 'boolean') mainState.hasCredit = vxAvail;
-        if (typeof uaLeft === 'number') mainState.uaHotelCredits = uaLeft;
-        localStorage.setItem('cardTravelHelper_v5', JSON.stringify(mainState));
-      } catch (e) {}
-    }
-
-    function setVxCreditState(isAvail, source) {
-      if (isSyncing) return;
-      isSyncing = true;
-
-      if (vxCheckTab2 && vxCheckTab2.checked !== isAvail) {
-        vxCheckTab2.checked = isAvail;
-      }
-      if (vxCheckTab5 && vxCheckTab5.checked !== isAvail) {
-        vxCheckTab5.checked = isAvail;
-        vxCheckTab5.dispatchEvent(new Event('change'));
-      }
-
-      persistAllCreditStorage(isAvail, undefined);
-
-      if (source !== 'tab2' && vxCheckTab2) {
-        vxCheckTab2.dispatchEvent(new Event('change'));
-      }
-
-      isSyncing = false;
-    }
-
-    function setUaCreditState(leftCount, source) {
-      if (isSyncing) return;
-      isSyncing = true;
-
-      var count = Math.min(2, Math.max(0, parseInt(leftCount, 10) || 0));
-      var c1 = count >= 1;
-      var c2 = count === 2;
-
-      if (uaSelectTab2 && uaSelectTab2.value !== String(count)) {
-        uaSelectTab2.value = String(count);
-      }
-      if (uaCheck1Tab5 && uaCheck1Tab5.checked !== c1) {
-        uaCheck1Tab5.checked = c1;
-        uaCheck1Tab5.dispatchEvent(new Event('change'));
-      }
-      if (uaCheck2Tab5 && uaCheck2Tab5.checked !== c2) {
-        uaCheck2Tab5.checked = c2;
-        uaCheck2Tab5.dispatchEvent(new Event('change'));
-      }
-
-      persistAllCreditStorage(undefined, count);
-
-      if (source !== 'tab2' && uaSelectTab2) {
-        uaSelectTab2.dispatchEvent(new Event('change'));
-      }
-
-      isSyncing = false;
-    }
-
-    // Venture X listeners (Tab 5 <-> Tab 2)
-    if (vxCheckTab5) {
-      vxCheckTab5.addEventListener('change', function() {
-        setVxCreditState(vxCheckTab5.checked, 'tab5');
-      });
-    }
-    if (vxCheckTab2) {
-      vxCheckTab2.addEventListener('change', function() {
-        setVxCreditState(vxCheckTab2.checked, 'tab2');
-      });
-    }
-
-    // United Explorer listeners (Tab 5 pills <-> Tab 2 dropdown)
-    function onUaTab5Change() {
-      if (isSyncing || !uaCheck1Tab5 || !uaCheck2Tab5) return;
-      var total = (uaCheck1Tab5.checked ? 1 : 0) + (uaCheck2Tab5.checked ? 1 : 0);
-      setUaCreditState(total, 'tab5');
-    }
-    if (uaCheck1Tab5) uaCheck1Tab5.addEventListener('change', onUaTab5Change);
-    if (uaCheck2Tab5) uaCheck2Tab5.addEventListener('change', onUaTab5Change);
-
-    if (uaSelectTab2) {
-      uaSelectTab2.addEventListener('change', function() {
-        setUaCreditState(uaSelectTab2.value, 'tab2');
-      });
-    }
-
-    // Tab 1 "Mark Used" buttons -> sync both Tab 2 & Tab 5
-    document.getElementById('picker-out').addEventListener('click', function(e) {
-      var act = e.target && e.target.getAttribute('data-action');
-      if (act === 'mark-credit-used') {
-        setTimeout(function() { setVxCreditState(false, 'tab1'); }, 0);
-      } else if (act === 'mark-ua-credit-used') {
-        setTimeout(function() { setUaCreditState(uaSelectTab2.value, 'tab1'); }, 0);
-      }
-    });
-
-    // Initial load alignment from saved storage
-    try {
-      var savedPerks = JSON.parse(localStorage.getItem(PERKS_KEY) || '{}');
-      var savedMain = JSON.parse(localStorage.getItem('cardTravelHelper_v5') || '{}');
-
-      if (typeof savedPerks.vx_300 === 'boolean') {
-        setVxCreditState(savedPerks.vx_300, 'init');
-      } else if (typeof savedMain.hasCredit === 'boolean') {
-        setVxCreditState(savedMain.hasCredit, 'init');
-      }
-
-      if (typeof savedPerks.ua_h1 === 'boolean' || typeof savedPerks.ua_h2 === 'boolean') {
-        var initUa = (savedPerks.ua_h1 ? 1 : 0) + (savedPerks.ua_h2 ? 1 : 0);
-        setUaCreditState(initUa, 'init');
-      } else if (typeof savedMain.uaHotelCredits === 'number') {
-        setUaCreditState(savedMain.uaHotelCredits, 'init');
-      }
-    } catch (e) {}
-
-
-    // 3. Include Tab 5 Perks & uaHotelCredits in Backup / Restore
-    var oldExport = document.getElementById('exportBtn');
-    var newExport = oldExport.cloneNode(true);
-    oldExport.parentNode.replaceChild(newExport, oldExport);
-    newExport.addEventListener('click', function() {
-      var mainState = JSON.parse(localStorage.getItem('cardTravelHelper_v5') || '{}');
-      mainState.uaHotelCredits = parseInt(uaSelectTab2.value, 10) || 0;
-      mainState.perks = JSON.parse(localStorage.getItem(PERKS_KEY) || '{}');
-      var code = JSON.stringify(mainState);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).then(function() {
-          document.getElementById('toast-4').textContent = 'Full backup code copied!';
-        }).catch(function() { window.prompt('Copy your backup code:', code); });
-      } else {
-        window.prompt('Copy your backup code:', code);
-      }
-    });
-
-    var oldImport = document.getElementById('importBtn');
-    var newImport = oldImport.cloneNode(true);
-    oldImport.parentNode.replaceChild(newImport, oldImport);
-    newImport.addEventListener('click', function() {
-      var pasted = window.prompt('Paste your saved backup code:');
-      if (!pasted) return;
-      try {
-        var parsed = JSON.parse(pasted);
-        localStorage.setItem('cardTravelHelper_v5', JSON.stringify(parsed));
-        if (parsed.perks && typeof parsed.perks === 'object') {
-          localStorage.setItem(PERKS_KEY, JSON.stringify(parsed.perks));
-        }
-        window.location.reload();
-      } catch (e) {
-        document.getElementById('toast-4').textContent = 'Invalid backup code';
-      }
-    });
-  })();
-</script>
-<script>
-  (function() {
-    var DATES_KEY = 'smartSwipeDates_v1';
-
-    // =========================================================
-    // 1. TAB 3: INTERACTIVE ROUTE & TRANSFER LOOKUP
-    // =========================================================
-    var valueView = document.getElementById('view-value');
-    var ptsInput = document.getElementById('pts');
-    var progSelect = document.getElementById('prog');
-
-    if (valueView && ptsInput && progSelect) {
-      var routes = {
-        domestic: {
-          label: 'Domestic US (ORD / IND Hubs)',
-          ua: { rate: 12500, note: '10k–15k each way in <strong>XN Cardmember Saver</strong> economy (great for close-in ORD/DEN/EWR hops).' },
-          vx: { rate: 10000, partner: 'Air Canada Aeroplan / Turkish Miles&Smiles', note: 'From 6k–12.5k each way on United metal via Aeroplan or Turkish (often cheaper than United.com on short/mid-haul nonstop flights).' }
-        },
-        caribbean: {
-          label: 'Caribbean & Mexico',
-          ua: { rate: 17500, note: '15k–20k each way in XN Saver economy on United nonstop resort routes (Cancun, Punta Cana, San Juan).' },
-          vx: { rate: 15000, partner: 'Air Canada Aeroplan / British Airways Avios', note: '12.5k–17.5k each way via Aeroplan (United flights) or Avios (American/Alaska flights from ORD).' }
-        },
-        europe: {
-          label: 'Europe (Transatlantic)',
-          ua: { rate: 40000, note: '40k economy / 80k–88k Polaris or Lufthansa/Swiss Business each way with low taxes & no fuel surcharges.' },
-          vx: { rate: 25000, partner: 'Air France/KLM Flying Blue & Aeroplan', note: '18.75k–25k economy (Flying Blue monthly Promo Rewards) or 60k–70k Business each way via Aeroplan / Flying Blue.' }
-        },
-        asia: {
-          label: 'Japan & Asia',
-          ua: { rate: 55000, note: '55k economy / 100k–110k ANA or United Business each way (high availability for Explorer cardmembers).' },
-          vx: { rate: 50000, partner: 'Air Canada Aeroplan / Virgin Red', note: '50k economy / 75k–87.5k Business each way on ANA or United via Aeroplan (or Virgin points for ANA).' }
-        }
+      const ptsEarned = Math.round(amt * mult);
+      return {
+        card, dollarVal, badge, note, extraBanner,
+        stats: `Earn ${ptsEarned.toLocaleString()} ${card.unit} (${mult}x = ~${fmtMoney(amt * mult * card.cpp)} val)`
       };
+    }).sort((a, b) => b.dollarVal - a.dollarVal);
 
-      ptsInput.closest('.row-2').insertAdjacentHTML(
-        'afterend',
-        '<label for="routeSelect">Destination Sweet-Spot Lookup</label>' +
-        '<select id="routeSelect">' +
-          '<option value="domestic">Domestic US (ORD / IND Hubs)</option>' +
-          '<option value="caribbean">Caribbean &amp; Mexico</option>' +
-          '<option value="europe">Europe (Transatlantic)</option>' +
-          '<option value="asia">Japan &amp; Asia</option>' +
-        '</select>' +
-        '<div id="route-out"></div>'
-      );
+    const ranks = ['#1 Top Pick', '#2 Runner-Up', '#3 Third'];
+    document.getElementById('picker-out').innerHTML = scored.map((item, i) => `
+      ${i === 1 ? '<div class="divider-label">Full Wallet Comparison</div>' : ''}
+      <div class="result-box ${item.card.cls} ${i ? 'rank-' + Math.min(3, i + 1) : ''}">
+        <span class="res-badge rank-tag-${Math.min(3, i + 1)}">${ranks[i] || '#' + (i + 1)}</span>
+        <span class="res-badge">${item.badge}</span>
+        <div class="res-title">Use ${item.card.name}</div>
+        <div class="res-stats">${item.stats}</div>
+        <div class="res-note">${item.note}${item.extraBanner}</div>
+      </div>
+    `).join('');
+  }
 
-      function renderRoute() {
-        var r = routes[document.getElementById('routeSelect').value];
-        var pts = Math.max(0, parseFloat(ptsInput.value) || 0);
-        var prog = progSelect.value;
-        var activeData = (prog === 'ua') ? r.ua : r.vx;
-        var otherData = (prog === 'ua') ? r.vx : r.ua;
-        var oneWays = Math.floor(pts / activeData.rate);
-        var coverage = oneWays >= 2
-          ? '✓ Covers ' + Math.floor(oneWays / 2) + ' round-trip' + (oneWays >= 4 ? 's' : '') + ' (' + oneWays + ' one-ways)'
-          : oneWays === 1
-            ? '✓ Covers 1 one-way (' + (activeData.rate * 2 - pts).toLocaleString() + ' more needed for round-trip)'
-            : 'Need ' + (activeData.rate - pts).toLocaleString() + ' more miles for 1 one-way';
+  // 5. TAB 2 ("2. CREDITS")
+  document.getElementById('hasCredit').parentElement.insertAdjacentHTML('afterend', `
+    <label for="uaHotelCredits">United Explorer $50 Hotel Credits Left</label>
+    <select id="uaHotelCredits">
+      <option value="2">2 unused ($100)</option>
+      <option value="1">1 unused ($50)</option>
+      <option value="0">0 unused ($0)</option>
+    </select>
+  `);
 
-        var isUa = (prog === 'ua');
-        document.getElementById('route-out').innerHTML =
-          '<div class="result-box ' + (isUa ? 'united' : '') + '">' +
-            '<span class="res-badge rank-tag-1">' + (isUa ? 'United MileagePlus' : 'Capital One 1:1 Transfer') + '</span>' +
-            '<span class="res-badge">~' + activeData.rate.toLocaleString() + ' mi / one-way</span>' +
-            '<div class="res-title">' + (isUa ? 'United.com (XN Cardmember Inventory)' : activeData.partner) + '</div>' +
-            '<div class="res-stats">' + coverage + '</div>' +
-            '<div class="res-note">' + activeData.note + '</div>' +
-          '</div>' +
-          '<div class="result-box ' + (!isUa ? 'united' : '') + ' rank-2">' +
-            '<span class="res-badge">Compare Other Program</span>' +
-            '<span class="res-badge">~' + otherData.rate.toLocaleString() + ' mi / one-way</span>' +
-            '<div class="res-title">' + (!isUa ? 'United.com (XN Cardmember Inventory)' : otherData.partner) + '</div>' +
-            '<div class="res-note">' + otherData.note + '</div>' +
-          '</div>';
+  function renderTab2() {
+    const type = document.getElementById('tripType').value;
+    const cost = Math.max(0, parseFloat(document.getElementById('tripCost').value) || 0);
+    const hasVx = state.wallet.includes('vx');
+    const hasUa = state.wallet.includes('ua');
+
+    document.getElementById('hasCredit').checked = state.vxCreditAvail;
+    document.getElementById('hasCredit').parentElement.classList.toggle('hidden', !hasVx);
+    document.getElementById('uaHotelCredits').value = String(state.uaHotelCredits);
+    document.getElementById('uaHotelCredits').classList.toggle('hidden', !hasUa);
+    document.querySelector('label[for="uaHotelCredits"]').classList.toggle('hidden', !hasUa);
+    document.getElementById('checkBag').checked = state.checkBag;
+    document.getElementById('bagRow').style.display = (type === 'united_flight' && hasUa) ? 'flex' : 'none';
+
+    const out = document.getElementById('credit-out');
+    if (type === 'resort') {
+      if (hasVx && state.vxCreditAvail) {
+        const net = Math.max(0, cost - 300);
+        out.className = 'result-box';
+        out.innerHTML = `<div class="res-badge">#1 Priority: $300 Venture X Credit</div>
+          <div class="res-title">Book via Capital One Travel (Venture X)</div>
+          <div class="res-stats">$300 Credit Used + ${Math.round(net * 10).toLocaleString()} Miles (10x on $${net.toLocaleString()})</div>
+          <div class="res-note">Burn your $300 Venture X credit first—zero airline perks lost and 10x flexible miles on every dollar above $300.</div>`;
+      } else if (hasUa && state.uaHotelCredits > 0 && cost >= 50) {
+        const netUa = cost - 50;
+        out.className = 'result-box united';
+        out.innerHTML = `<div class="res-badge">#2 Priority: $50 United Hotel Credit (${state.uaHotelCredits} Left)</div>
+          <div class="res-title">Book Prepaid via United Hotels (United Explorer)</div>
+          <div class="res-stats">$50 Credit Used + ${Math.round(netUa * 5).toLocaleString()} United Miles (5x on $${netUa.toLocaleString()})</div>
+          <div class="res-note">Select "Pay Now" to trigger $50 back + 5x miles on the remaining balance.</div>`;
+      } else {
+        out.className = 'result-box';
+        out.innerHTML = `<div class="res-badge">No Portal Credits Left</div>
+          <div class="res-title">${hasVx ? 'Book via Capital One Travel (10x Venture X)' : 'Use Top Travel Card from Tab 1'}</div>
+          <div class="res-note">Once portal credits are spent, earn 10x via Capital One Travel or book direct (2x) to keep hotel elite nights.</div>`;
       }
-
-      document.getElementById('routeSelect').addEventListener('change', renderRoute);
-      ptsInput.addEventListener('input', renderRoute);
-      progSelect.addEventListener('change', renderRoute);
-      renderRoute();
+    } else if (type === 'legacy_flight') {
+      const useVxCred = hasVx && state.vxCreditAvail;
+      const netF = useVxCred ? Math.max(0, cost - 300) : cost;
+      out.className = 'result-box';
+      out.innerHTML = `<div class="res-badge">${useVxCred ? 'Great Use of $300 Credit' : 'Portal / Direct Flight'}</div>
+        <div class="res-title">${hasVx ? 'Book via Capital One Travel (Venture X)' : 'Book Direct on Top Travel Card'}</div>
+        <div class="res-stats">${useVxCred ? '$300 Credit Used + ' : ''}${Math.round(netF * 5).toLocaleString()} Miles (5x on $${netF.toLocaleString()})</div>
+        <div class="res-note">Clean redemption with 24-hr price-match protection and no United bag perks at risk.</div>`;
+    } else {
+      out.className = 'result-box united';
+      out.innerHTML = `<div class="res-badge">${hasUa ? 'Protect Your United Perks' : 'Direct Airline Booking'}</div>
+        <div class="res-title">${hasUa ? 'Book Direct on United Explorer Card' : 'Book Direct with United'}</div>
+        <div class="res-stats">${hasUa ? `Save ~$80-$100 in Bag Fees + ~${Math.round(cost * 7).toLocaleString()} United Miles` : `~${Math.round(cost * 5).toLocaleString()} MileagePlus Miles`}</div>
+        <div class="res-note"><strong>Avoid using portal credits here:</strong> portal bookings strip free checked bags and complicate rebooking during weather delays.</div>`;
     }
+  }
 
-    // =========================================================
-    // 2. TAB 5: MONTH & DAY ANNIVERSARY SELECTORS & COUNTDOWN
-    // =========================================================
-    function calcCountdown(mdStr) {
-      if (!mdStr || mdStr.indexOf('-') === -1) return null;
-      var parts = mdStr.split('-');
-      var month = parseInt(parts[0], 10) - 1;
-      var day = parseInt(parts[1], 10);
-      if (isNaN(month) || isNaN(day)) return null;
+  // 6. TAB 3 ("3. VALUE") & TAB 4 ("4. SHEET")
+  function renderTab3() {
+    const prog = document.getElementById('prog').value;
+    const pts = Math.max(0, parseFloat(document.getElementById('pts').value) || 0);
+    state.prog = prog;
+    state.balances[prog] = pts;
+    const out = document.getElementById('value-out');
 
-      var now = new Date();
-      var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      var nextReset = new Date(today.getFullYear(), month, day);
-      if (nextReset <= today) {
-        nextReset = new Date(today.getFullYear() + 1, month, day);
-      }
-      var diffDays = Math.round((nextReset - today) / 86400000);
-      var label = nextReset.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-      return { days: diffDays, label: label };
+    if (prog === 'vx') {
+      out.innerHTML = `<div class="result-box"><span class="res-badge">1.0c / Mile Baseline</span>
+        <div class="res-title">Travel Eraser / Portal Offset: ${fmtMoney(pts * 0.01)}</div>
+        <div class="res-note">Book travel on Venture X (earning 2x–10x first), then erase the charge at 1c/mile within 90 days.</div></div>
+        <div class="result-box rank-2"><span class="res-badge">~1.7c–2.5c+ Sweet Spots</span>
+        <div class="res-title">1:1 Transfer Value: $${Math.round(pts * 0.018).toLocaleString()} – $${Math.round(pts * 0.025).toLocaleString()}</div>
+        <div class="res-note"><strong>Top Partners:</strong> Air Canada Aeroplan (United metal, no fuel surcharges), Flying Blue (Europe Promo Rewards), British Airways Avios (short AA/Alaska hops).</div></div>`;
+    } else {
+      out.innerHTML = `<div class="result-box united"><span class="res-badge">~1.2c / Mile Typical</span>
+        <div class="res-title">Standard Economy Award Value: ~$${Math.round(pts * 0.012).toLocaleString()}</div>
+        <div class="res-note">Includes expanded <strong>XN cardmember saver inventory</strong> on United.com.</div></div>
+        <div class="result-box rank-2 united"><span class="res-badge">~1.6c–2.4c+ Sweet Spots</span>
+        <div class="res-title">Saver &amp; Partner Business Value: $${Math.round(pts * 0.016).toLocaleString()} – $${Math.round(pts * 0.024).toLocaleString()}</div>
+        <div class="res-note"><strong>Top Redemptions:</strong> Peak ORD/DEN XN Saver economy, transatlantic/Japan partner business (ANA, Lufthansa, Swiss), and close-in domestic flights.</div></div>`;
     }
+  }
 
-    function attachAnniversaryWidget(cardBox, storageKeyField, prefixId) {
-      if (!cardBox || document.getElementById(prefixId + '_m')) return;
-      var badge = cardBox.querySelector('.pill');
-      if (!badge) return;
-
-      badge.insertAdjacentHTML(
-        'afterend',
-        '<span id="' + prefixId + '_badge" style="float:right;font-size:0.74rem;font-weight:700;padding:3px 8px;border-radius:99px;background:#e2e8f0;color:#334155;">Set Renewal ↓</span>'
-      );
-
-      var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-      var mOpts = '<option value="">Month</option>' + months.map(function(m, idx) {
-        return '<option value="' + (idx + 1) + '">' + m + '</option>';
-      }).join('');
-      var dOpts = '<option value="">Day</option>';
-      for (var d = 1; d <= 31; d++) {
-        dOpts += '<option value="' + d + '">' + d + '</option>';
-      }
-
-      cardBox.insertAdjacentHTML(
-        'beforeend',
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:0.8rem;">' +
-          '<span style="font-weight:600;color:#475569;">Card Anniversary:</span>' +
-          '<div style="display:flex;gap:6px;">' +
-            '<select id="' + prefixId + '_m" style="width:auto;padding:5px 8px;font-size:0.82rem;">' + mOpts + '</select>' +
-            '<select id="' + prefixId + '_d" style="width:auto;padding:5px 8px;font-size:0.82rem;">' + dOpts + '</select>' +
-          '</div>' +
-        '</div>'
-      );
-
-      var mSel = document.getElementById(prefixId + '_m');
-      var dSel = document.getElementById(prefixId + '_d');
-      var statusBadge = document.getElementById(prefixId + '_badge');
-
-      function updateDisplay() {
-        var md = (mSel.value && dSel.value) ? (mSel.value + '-' + dSel.value) : '';
-        var info = calcCountdown(md);
-        if (!info) {
-          statusBadge.textContent = 'Set Renewal ↓';
-          statusBadge.style.background = '#e2e8f0';
-          statusBadge.style.color = '#334155';
-          return;
-        }
-        statusBadge.textContent = 'Resets in ' + info.days + 'd (' + info.label + ')';
-        if (info.days <= 45) {
-          statusBadge.style.background = '#fef3c7';
-          statusBadge.style.color = '#92400e';
-        } else {
-          statusBadge.style.background = '#dcfce7';
-          statusBadge.style.color = '#166534';
-        }
-      }
-
-      try {
-        var saved = JSON.parse(localStorage.getItem(DATES_KEY) || '{}');
-        if (saved[storageKeyField]) {
-          var p = saved[storageKeyField].split('-');
-          // Handles both new "M-D" format and any previous "YYYY-MM-DD" saved date
-          if (p.length === 2) {
-            mSel.value = String(parseInt(p[0], 10));
-            dSel.value = String(parseInt(p[1], 10));
-          } else if (p.length === 3) {
-            mSel.value = String(parseInt(p[1], 10));
-            dSel.value = String(parseInt(p[2], 10));
-          }
-        }
-      } catch (e) {}
-      updateDisplay();
-
-      function saveMd() {
-        var md = (mSel.value && dSel.value) ? (mSel.value + '-' + dSel.value) : '';
-        try {
-          var saved = JSON.parse(localStorage.getItem(DATES_KEY) || '{}');
-          saved[storageKeyField] = md;
-          localStorage.setItem(DATES_KEY, JSON.stringify(saved));
-        } catch (e) {}
-        updateDisplay();
-      }
-
-      mSel.addEventListener('change', saveMd);
-      dSel.addEventListener('change', saveMd);
-    }
-
-    attachAnniversaryWidget(document.querySelector('#view-perks .result-box.united'), 'uaAnniv', 'uaAnniv');
-    attachAnniversaryWidget(document.querySelector('#view-perks .result-box:not(.discover):not(.united)'), 'vxAnniv', 'vxAnniv');
-  })();
-</script>
-<script>
-  (function() {
-    var catSel = document.getElementById('cat');
-    var noteInput = document.getElementById('discNoteInput');
-    if (!catSel || !noteInput) return;
-
-    // 1. Expand the Everyday Checkout group with specific Discover rotating categories
-    var groups = catSel.querySelectorAll('optgroup');
-    var everydayGroup = groups[0];
-    var travelGroups = [groups[1], groups[2]];
-
-    if (everydayGroup) {
-      everydayGroup.innerHTML =
-       '<option value="groceries">Grocery Stores</option>' +
-       '<option value="dining">Restaurants &amp; Dining</option>' +
-       '<option value="gas">Gas Stations &amp; EV Charging</option>' +
-       '<option value="drugstores">Drugstores &amp; Pharmacies</option>' +
-       '<option value="home_dept">Home Improvement &amp; Dept. Stores</option>' +
-       '<option value="big_box_online">Amazon, Target, Walmart &amp; Wholesale</option>' +
-       '<option value="bills_streaming_transit">Utilities, Streaming &amp; Transit</option>' +
-       '<option value="ent_fitness">Entertainment &amp; Fitness Clubs</option>' +
-       '<option value="wallets_paypal">Digital Wallets (Apple/Google Pay) &amp; PayPal</option>' +
-       '<option value="electronics">Big Electronics / Warranties</option>'+
-       '<option value="general_retail">General Retail, Clothing &amp; Other</option>'+
-       '<option value="services">Medical, Auto Repair &amp; Services</option>';
-    }
-
-    var allOpts = Array.prototype.slice.call(catSel.querySelectorAll('option'));
-    allOpts.forEach(function(opt) {
-      opt.setAttribute('data-base-label', opt.textContent);
-    });
-
-    // 2. Insert Live Active 5% Reminder Banner + Everyday / Travel Mode Toggle
-    var catLabel = document.querySelector('label[for="cat"]');
-    catLabel.insertAdjacentHTML(
-      'beforebegin',
-      '<div id="liveDiscHeader" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:7px 10px;border-radius:8px;font-size:0.8rem;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
-        '<span><strong>🔥 Discover 5%:</strong> <span id="liveDiscText"></span></span>' +
-        '<button type="button" id="quickEditDiscBtn" style="background:#fff;border:1px solid #fdba74;color:#9a3412;border-radius:6px;padding:3px 7px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">Edit</button>' +
-      '</div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">' +
-        '<button type="button" id="modeEverydayBtn" class="btn-sm" style="background:#1e3a8a;color:#fff;text-align:center;">🛍️ Everyday Spend</button>' +
-        '<button type="button" id="modeTravelBtn" class="btn-sm btn-outline" style="text-align:center;">✈️ Travel Booking</button>' +
-      '</div>'
-    );
-
-    if (!noteInput.value.trim()) {
-      noteInput.value = 'Q1 2027: Grocery Stores, Home Improvement & Dept. Stores';
-    }
-
-    // 3. Keyword rules to highlight AND auto-apply 5% Discover on matching categories
-    var keywordRules = [
-      { val: 'groceries', words: ['grocery', 'groceries', 'supermarket'] },
-      { val: 'dining', words: ['dining', 'restaurant', 'cafe', 'coffee', 'delivery'] },
-      { val: 'gas', words: ['gas', 'ev', 'charging', 'fuel'] },
-      { val: 'drugstores', words: ['drugstore', 'pharmacy', 'cvs', 'walgreens'] },
-      { val: 'home_dept', words: ['home improvement', 'home depot', 'lowe', 'menards', 'dept', 'department', 'macy', 'nordstrom', 'kohl'] },
-      { val: 'big_box_online', words: ['amazon', 'target', 'walmart', 'wholesale', 'costco', 'sam', 'bj'] },
-      { val: 'bills_streaming_transit', words: ['utilit', 'bill', 'electric', 'internet', 'cable', 'phone', 'streaming', 'netflix', 'spotify', 'hulu', 'disney', 'transit', 'subway', 'uber', 'lyft'] },
-      { val: 'ent_fitness', words: ['entertainment', 'movie', 'concert', 'theater', 'sport', 'amusement', 'fitness', 'gym'] },
-      { val: 'wallets_paypal', words: ['digital wallet', 'apple pay', 'google pay', 'samsung pay', 'paypal'] },
+  function renderTab4() {
+    const tbody = document.querySelector('#view-sheet tbody');
+    if (!tbody) return;
+    const rows = [
+      ['United Flights (Direct)', 'flight_united_direct'],
+      ['Other Flights (Portal)', 'flight_c1_portal'],
+      ['Other Flights (Direct)', 'flight_other_direct'],
+      ['Hotels (C1 Portal)', 'hotel_c1_portal'],
+      ['Hotels (United Portal)', 'hotel_united_portal'],
+      ['Hotels (Direct)', 'hotel_direct'],
+      ['Rental Cars', 'rental'],
+      ['Grocery Stores', 'groceries'],
+      ['Dining & Restaurants', 'dining'],
+      ['Gas & EV Charging', 'gas'],
+      ['Big Electronics', 'electronics'],
+      ['General Retail & Everyday', 'general_retail']
     ];
-
-    function isCategoryActive5Pct(val) {
-      if (val === 'discover_5') return true;
-      var lower = noteInput.value.toLowerCase();
-      var rule = keywordRules.filter(function(r) { return r.val === val; })[0];
-      return !!(rule && rule.words.some(function(w) { return lower.indexOf(w) !== -1; }));
-    }
-
-    function refreshHighlights() {
-      var txt = noteInput.value.trim();
-      document.getElementById('liveDiscText').textContent = txt || 'Tap Edit to set active 5% categories';
-
-      allOpts.forEach(function(opt) {
-        var base = opt.getAttribute('data-base-label');
-        var matched = (opt.value !== 'discover_5') && isCategoryActive5Pct(opt.value);
-        opt.textContent = matched ? (base + '  [★ 5% Discover]') : base;
+    const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id));
+    tbody.innerHTML = rows.map(([label, cat]) => {
+      let best = activeCards[0];
+      let bestScore = -1;
+      activeCards.forEach(c => {
+        const mult = c.id === 'dc' && isDisc5Pct(cat) ? 5 : (c.rates[cat] !== undefined ? c.rates[cat] : c.rates.default);
+        const score = mult * c.cpp + (c.id === 'ua' && cat === 'flight_united_direct' ? 0.02 : 0);
+        if (score > bestScore) { bestScore = score; best = c; }
       });
+      const note = best.id === 'dc' && isDisc5Pct(cat) ? 'Active 5% quarterly category (up to $1,500/qtr)' : (best.notes[cat] || best.notes.default);
+      return `<tr><td>${label}</td><td><span class="pill ${best.pill}">${best.name.replace('Capital One ', '').replace(' Card', '').replace(' Cash Back', '')}</span></td><td>${note}</td></tr>`;
+    }).join('');
+  }
+
+  // 7. TAB 5 PERKS & CREDITS RENDERER (Synced with Tab 1 & Tab 2)
+  function renderTab5Perks() {
+    const box = document.getElementById('perksContainer');
+    let html = '';
+
+    if (state.wallet.includes('dc')) {
+      html += `<div class="result-box discover">
+        <span class="pill p-dc">Discover it Cash Back</span>
+        <div class="res-note" style="margin:6px 0;"><strong>Quarterly 5% Activation ($1,500/qtr cap):</strong></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${['q1', 'q2', 'q3', 'q4'].map(q => {
+            const on = !!state.perks['dc_' + q];
+            return `<button type="button" data-toggle-perk="dc_${q}" style="padding:4px 10px;border-radius:99px;font-size:0.74rem;font-weight:800;cursor:pointer;border:1px solid ${on ? '#16a34a' : '#fdba74'};background:${on ? '#16a34a' : '#ffedd5'};color:${on ? '#fff' : '#9a3412'};">${q.toUpperCase()}: ${on ? '✓ ACTIVE' : 'ACTIVATE'}</button>`;
+          }).join('')}
+        </div>
+      </div>`;
     }
 
-    // 4. Render results for the expanded Everyday categories (auto-promoting Discover if active 5%)
-    function renderEverydayResult() {
-      var val = catSel.value;
-      var customVals = ['groceries', 'dining', 'gas', 'drugstores', 'home_dept', 'big_box_online', 'bills_streaming_transit', 'ent_fitness', 'wallets_paypal', 'electronics', 'general_retail', 'services'];
-      var active5 = isCategoryActive5Pct(val);
-
-      if (customVals.indexOf(val) === -1 && !active5) return;
-
-      var amt = Math.max(0, parseFloat(document.getElementById('amt').value) || 0);
-      var discUsed = Math.min(1500, Math.max(0, parseFloat(document.getElementById('discUsed').value) || 0));
-      var remCap = Math.max(0, 1500 - discUsed);
-      var at5 = active5 ? Math.min(amt, remCap) : 0;
-      var at1 = Math.max(0, amt - at5);
-      var discCash = (at5 * 0.05) + (at1 * 0.01);
-      var effPct = amt > 0 ? ((discCash / amt) * 100).toFixed(2).replace(/\.00$/, '') : (active5 ? '5' : '1');
-      var vx2 = Math.round(amt * 2);
-      var ua1 = Math.round(amt * 1);
-
-      document.getElementById('discCapBox').style.opacity = active5 ? '1' : '0.6';
-      document.getElementById('discActionBox').classList.toggle('hidden', !active5 && !editingDiscNote);
-
-      var discWins = active5 && (discCash >= amt * 0.02);
-      var isElec = (val === 'electronics');
-
-      var cards = [
-        {
-          cls: 'discover',
-          badge: active5 ? '★ Active 5% Category' : 'Non-Bonus Spend',
-          title: 'Discover Card',
-          stats: 'Earn $' + discCash.toFixed(2) + ' Cash Back (' + effPct + '% effective)',
-          note: !active5
-            ? 'Earns 1% cash back outside active 5% quarterly categories.'
-            : remCap === 0
-              ? 'Quarterly $1,500 cap is maxed out — earns 1% ($' + discCash.toFixed(2) + '). Switch to Venture X (2x)!'
-              : 'Matches your active Discover 5% note! ($' + (remCap - at5).toFixed(2) + ' left in your $1,500 quarterly cap).',
-          score: discWins ? 100 : (active5 ? 50 : 20)
-        },
-        {
-          cls: '',
-          badge: isElec ? 'Purchase Protection' : 'Default Catch-All',
-          title: 'Capital One Venture X',
-          stats: 'Earn ' + vx2.toLocaleString() + ' Venture Miles (2x = $' + (amt * 0.02).toFixed(2) + ' baseline val)' + (isElec ? ' + Warranty' : ''),
-          note: isElec
-            ? 'Best choice for electronics: 2x miles + 1-year extended warranty & 90-day damage/theft protection.'
-            : discWins
-              ? 'Runner-up if you prefer transferable travel miles (or once Discover hits $1,500).'
-              : 'Best choice: flat 2x flexible miles everywhere.',
-          score: discWins ? 70 : 100
-        },
-        {
-          cls: 'united',
-          badge: val === 'dining' ? '2x Dining Bonus' : 'Non-Bonus Spend',
-          title: 'United Explorer Card',
-          stats: (function() {
-            var uaPts = (val === 'dining' ? Math.round(amt * 2) : ua1);
-            var uaVal = (uaPts * 0.012).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            return 'Earn ' + uaPts.toLocaleString() + ' United Miles (' + (val === 'dining' ? '2x' : '1x') + ' = ~$' + uaVal + ' val)';
-})(),
-          note: val === 'dining' ? 'Matches Venture X at 2x on dining.' : 'Drops to 1x on general retail and everyday spend.',
-          score: val === 'dining' ? 60 : 30
-        }
-      ].sort(function(a, b) { return b.score - a.score; });
-
-      var ranks = ['#1 Top Pick', '#2 Runner-Up', '#3 Third'];
-      document.getElementById('picker-out').innerHTML = cards.map(function(c, i) {
-        return (i === 1 ? '<div class="divider-label">Full Wallet Comparison</div>' : '') +
-          '<div class="result-box ' + c.cls + (i ? ' rank-' + (i + 1) : '') + '">' +
-            '<span class="res-badge rank-tag-' + (i + 1) + '">' + ranks[i] + '</span>' +
-            '<span class="res-badge">' + c.badge + '</span>' +
-            '<div class="res-title">Use ' + c.title + '</div>' +
-            '<div class="res-stats">' + c.stats + '</div>' +
-            '<div class="res-note">' + c.note + '</div>' +
-          '</div>';
-      }).join('');
+    if (state.wallet.includes('ua')) {
+      const h1 = state.uaHotelCredits >= 1;
+      const h2 = state.uaHotelCredits >= 2;
+      html += `<div class="result-box united">
+        <span class="pill p-ua">United Explorer</span>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;font-size:0.86rem;">
+          <div><button type="button" data-toggle-ua="1" style="padding:3px 9px;border-radius:99px;font-size:0.72rem;font-weight:800;cursor:pointer;border:1px solid ${h1 ? '#86efac' : '#cbd5e1'};background:${h1 ? '#dcfce7' : '#e2e8f0'};color:${h1 ? '#166534' : '#64748b'};margin-right:6px;">${h1 ? 'AVAILABLE' : 'USED'}</button><strong>$50 Hotel Credit #1</strong> (Prepaid United Hotels)</div>
+          <div><button type="button" data-toggle-ua="2" style="padding:3px 9px;border-radius:99px;font-size:0.72rem;font-weight:800;cursor:pointer;border:1px solid ${h2 ? '#86efac' : '#cbd5e1'};background:${h2 ? '#dcfce7' : '#e2e8f0'};color:${h2 ? '#166534' : '#64748b'};margin-right:6px;">${h2 ? 'AVAILABLE' : 'USED'}</button><strong>$50 Hotel Credit #2</strong> (Prepaid United Hotels)</div>
+        </div>
+      </div>`;
     }
 
-    // 5. Filter dropdown between Everyday Spend and Travel Booking (Android-safe)
-    var everydayHtml = everydayGroup ? everydayGroup.outerHTML : '';
-    var travelHtml = travelGroups.map(function(g) { return g ? g.outerHTML : ''; }).join('');
-
-    function setPickerMode(mode) {
-      var isEveryday = (mode === 'everyday');
-      document.getElementById('modeEverydayBtn').className = isEveryday ? 'btn-sm' : 'btn-sm btn-outline';
-      document.getElementById('modeEverydayBtn').style.background = isEveryday ? '#1e3a8a' : '#fff';
-      document.getElementById('modeEverydayBtn').style.color = isEveryday ? '#fff' : '#1e3a8a';
-
-      document.getElementById('modeTravelBtn').className = !isEveryday ? 'btn-sm' : 'btn-sm btn-outline';
-      document.getElementById('modeTravelBtn').style.background = !isEveryday ? '#1e3a8a' : '#fff';
-      document.getElementById('modeTravelBtn').style.color = !isEveryday ? '#fff' : '#1e3a8a';
-
-      var prevVal = catSel.value;
-      catSel.innerHTML = isEveryday ? everydayHtml : travelHtml;
-
-      // Refresh cached option references and [★ 5% Discover] tags
-      allOpts = Array.prototype.slice.call(catSel.querySelectorAll('option'));
-      refreshHighlights();
-
-      if (catSel.querySelector('option[value="' + prevVal + '"]')) {
-        catSel.value = prevVal;
-      }
-      catSel.dispatchEvent(new Event('change'));
+    if (state.wallet.includes('vx')) {
+      const vxOn = state.vxCreditAvail;
+      html += `<div class="result-box">
+        <span class="pill p-vx">Capital One Venture X</span>
+        <div style="margin-top:8px;font-size:0.86rem;">
+          <button type="button" data-toggle-vx="1" style="padding:3px 9px;border-radius:99px;font-size:0.72rem;font-weight:800;cursor:pointer;border:1px solid ${vxOn ? '#86efac' : '#cbd5e1'};background:${vxOn ? '#dcfce7' : '#e2e8f0'};color:${vxOn ? '#166534' : '#64748b'};margin-right:6px;">${vxOn ? 'AVAILABLE' : 'USED'}</button><strong>$300 Annual Travel Credit</strong> (Capital One Travel)
+        </div>
+      </div>`;
     }
+    box.innerHTML = html;
+  }
 
-    document.getElementById('modeEverydayBtn').addEventListener('click', function() { setPickerMode('everyday'); });
-    document.getElementById('modeTravelBtn').addEventListener('click', function() { setPickerMode('travel'); });
+  function renderAll() {
+    populateDropdown();
+    renderTab1();
+    renderTab2();
+    renderTab3();
+    renderTab4();
+    renderTab5Perks();
+  }
 
-    var editingDiscNote = false;
-    document.getElementById('quickEditDiscBtn').addEventListener('click', function() {
-      editingDiscNote = !editingDiscNote;
-      var box = document.getElementById('discActionBox');
-      if (editingDiscNote) {
-         box.classList.remove('hidden');
-         noteInput.focus();
-       } else {
-         box.classList.add('hidden');
-       }
-     });
+  // 8. UNIFIED EVENT LISTENERS
+  document.getElementById('modeEverydayBtn').addEventListener('click', () => {
+    pickerMode = 'everyday';
+    document.getElementById('modeEverydayBtn').style.cssText = 'background:#1e3a8a;color:#fff;text-align:center;';
+    document.getElementById('modeTravelBtn').style.cssText = 'background:#fff;color:#1e3a8a;text-align:center;';
+    populateDropdown();
+    renderTab1();
+  });
 
-    noteInput.addEventListener('input', function() {
-      refreshHighlights();
-      renderEverydayResult();
-    });
+  document.getElementById('modeTravelBtn').addEventListener('click', () => {
+    pickerMode = 'travel';
+    document.getElementById('modeTravelBtn').style.cssText = 'background:#1e3a8a;color:#fff;text-align:center;';
+    document.getElementById('modeEverydayBtn').style.cssText = 'background:#fff;color:#1e3a8a;text-align:center;';
+    populateDropdown();
+    renderTab1();
+  });
 
-    catSel.addEventListener('change', renderEverydayResult);
-    document.getElementById('amt').addEventListener('input', renderEverydayResult);
-    document.getElementById('discUsed').addEventListener('input', renderEverydayResult);
-    document.getElementById('logDiscBtn').addEventListener('click', function() { setTimeout(renderEverydayResult, 0); });
-    document.getElementById('resetDiscBtn').addEventListener('click', function() { setTimeout(renderEverydayResult, 0); });
+  document.getElementById('quickEditDiscBtn').addEventListener('click', () => {
+    editingDisc = !editingDisc;
+    renderTab1();
+    if (editingDisc) noteInput.focus();
+  });
 
-    // Initialize
-    refreshHighlights();
-    setPickerMode('everyday');
-    renderEverydayResult();
-  })();
-</script>
-<script>
-  (function() {
-    // 1. Register True Airplane-Mode Service Worker
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(function() {});
+  noteInput.addEventListener('input', () => {
+    state.discNote = noteInput.value;
+    saveState('Quarterly note saved');
+    populateDropdown();
+    renderTab1();
+    renderTab4();
+  });
+
+  catSel.addEventListener('change', renderTab1);
+  amtInput.addEventListener('input', renderTab1);
+  amtInput.parentElement.addEventListener('click', e => {
+    const val = e.target && e.target.getAttribute('data-preset');
+    if (val) { amtInput.value = val; renderTab1(); }
+  });
+
+  discUsedInput.addEventListener('input', () => {
+    state.discUsed = Math.min(1500, Math.max(0, parseFloat(discUsedInput.value) || 0));
+    saveState();
+    renderTab1();
+  });
+
+  document.getElementById('logDiscBtn').addEventListener('click', () => {
+    const amt = Math.max(0, parseFloat(amtInput.value) || 0);
+    state.discUsed = Math.min(1500, +(state.discUsed + amt).toFixed(2));
+    discUsedInput.value = state.discUsed;
+    saveState(`Logged $${amt.toFixed(2)} to Discover Qtr`);
+    renderTab1();
+  });
+
+  document.getElementById('resetDiscBtn').addEventListener('click', () => {
+    state.discUsed = 0;
+    discUsedInput.value = 0;
+    saveState('Discover quarterly spend reset');
+    renderTab1();
+  });
+
+  // Synced Credit Toggles across Tab 1, Tab 2, and Tab 5
+  document.getElementById('picker-out').addEventListener('click', e => {
+    const act = e.target && e.target.getAttribute('data-act');
+    if (act === 'use-vx') { state.vxCreditAvail = false; saveState('$300 Venture X credit marked used'); renderAll(); }
+    if (act === 'use-ua') { state.uaHotelCredits = Math.max(0, state.uaHotelCredits - 1); saveState('$50 United credit marked used'); renderAll(); }
+  });
+
+  document.getElementById('hasCredit').addEventListener('change', e => {
+    state.vxCreditAvail = e.target.checked;
+    saveState();
+    renderAll();
+  });
+
+  document.getElementById('uaHotelCredits').addEventListener('change', e => {
+    state.uaHotelCredits = parseInt(e.target.value, 10) || 0;
+    saveState();
+    renderAll();
+  });
+
+  document.getElementById('tripType').addEventListener('change', renderTab2);
+  document.getElementById('tripCost').addEventListener('input', renderTab2);
+  document.getElementById('checkBag').addEventListener('change', e => { state.checkBag = e.target.checked; saveState(); renderTab2(); });
+
+  document.getElementById('perksContainer').addEventListener('click', e => {
+    const perk = e.target.getAttribute('data-toggle-perk');
+    if (perk) { state.perks[perk] = !state.perks[perk]; saveState('Saved'); renderTab5Perks(); }
+    if (e.target.getAttribute('data-toggle-vx')) { state.vxCreditAvail = !state.vxCreditAvail; saveState('Saved'); renderAll(); }
+    const uaIdx = e.target.getAttribute('data-toggle-ua');
+    if (uaIdx) {
+      const idx = parseInt(uaIdx, 10);
+      state.uaHotelCredits = (state.uaHotelCredits >= idx) ? (idx - 1) : idx;
+      saveState('Saved');
+      renderAll();
     }
+  });
 
-    // 2. Add Combined Points & Star Alliance Pool Summary to Tab 3 ("3. Value")
-    var valueView = document.getElementById('view-value');
-    var ptsInput = document.getElementById('pts');
-    var progSelect = document.getElementById('prog');
-    if (!valueView || !ptsInput || !progSelect) return;
+  document.getElementById('prog').addEventListener('change', e => {
+    document.getElementById('pts').value = state.balances[e.target.value] || 50000;
+    renderTab3();
+  });
+  document.getElementById('pts').addEventListener('input', () => { saveState(); renderTab3(); });
 
-    var BAL_KEY = 'smartSwipeBalances_v1';
-    var bals = { vx: 75000, ua: 50000 };
+  // Backup & Restore
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const code = JSON.stringify(state);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => saveState('Full backup code copied!')).catch(() => window.prompt('Copy backup code:', code));
+    } else { window.prompt('Copy backup code:', code); }
+  });
+
+  document.getElementById('importBtn').addEventListener('click', () => {
+    const pasted = window.prompt('Paste saved backup code:');
+    if (!pasted) return;
     try {
-      var saved = JSON.parse(localStorage.getItem(BAL_KEY) || '{}');
-      if (typeof saved.vx === 'number') bals.vx = saved.vx;
-      if (typeof saved.ua === 'number') bals.ua = saved.ua;
-    } catch (e) {}
+      state = Object.assign({}, defaultState, JSON.parse(pasted));
+      saveState('Backup restored!');
+      window.location.reload();
+    } catch (e) { saveState('Invalid backup code'); }
+  });
 
-    // Keep both balances saved as you switch between Venture and United
-    if (progSelect.value === 'vx') bals.vx = Math.max(0, parseFloat(ptsInput.value) || 0);
-    if (progSelect.value === 'ua') bals.ua = Math.max(0, parseFloat(ptsInput.value) || 0);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
-    var routeLabel = document.querySelector('label[for="routeSelect"]');
-    var targetAnchor = routeLabel || document.getElementById('value-out');
-
-    targetAnchor.insertAdjacentHTML(
-      'beforebegin',
-      '<div class="result-box" style="background:#f8fafc;border-left-color:#16a34a;margin-top:10px;">' +
-        '<span class="res-badge rank-tag-1">Combined Travel Wallet</span>' +
-        '<span class="res-badge" id="offlineBadge">Offline Ready</span>' +
-        '<div class="row-2" style="margin-top:6px;">' +
-          '<div>' +
-            '<label for="vxBalBox" style="margin:2px 0 4px;font-size:0.78rem;">Venture Miles</label>' +
-            '<input type="number" id="vxBalBox" value="' + bals.vx + '" min="0" step="500" inputmode="numeric" style="padding:8px;font-size:0.92rem;" />' +
-          '</div>' +
-          '<div>' +
-            '<label for="uaBalBox" style="margin:2px 0 4px;font-size:0.78rem;">United Miles</label>' +
-            '<input type="number" id="uaBalBox" value="' + bals.ua + '" min="0" step="500" inputmode="numeric" style="padding:8px;font-size:0.92rem;" />' +
-          '</div>' +
-        '</div>' +
-        '<div class="res-stats" id="combinedTotalStats" style="margin-top:8px;color:#166534;"></div>' +
-        '<div class="res-note" id="combinedPoolNote"></div>' +
-      '</div>'
-    );
-
-    var vxBox = document.getElementById('vxBalBox');
-    var uaBox = document.getElementById('uaBalBox');
-
-    function updateCombinedWallet(source) {
-      if (source === 'main') {
-        var cur = Math.max(0, parseFloat(ptsInput.value) || 0);
-        if (progSelect.value === 'vx') vxBox.value = cur;
-        else uaBox.value = cur;
-      }
-
-      var vx = Math.max(0, parseFloat(vxBox.value) || 0);
-      var ua = Math.max(0, parseFloat(uaBox.value) || 0);
-
-      // Sync active program's balance back into the main pts input
-      if (source === 'box') {
-        ptsInput.value = (progSelect.value === 'vx') ? vx : ua;
-        ptsInput.dispatchEvent(new Event('input'));
-      }
-
-      try {
-        localStorage.setItem(BAL_KEY, JSON.stringify({ vx: vx, ua: ua }));
-      } catch (e) {}
-
-      var floorVal = (vx * 0.01) + (ua * 0.012);
-      var sweetVal = (vx * 0.018) + (ua * 0.017);
-      var starPool = vx + ua;
-
-      document.getElementById('combinedTotalStats').textContent =
-        'Total Value: $' + Math.round(floorVal).toLocaleString() + ' baseline – $' + Math.round(sweetVal).toLocaleString() + ' sweet spots';
-      document.getElementById('combinedPoolNote').innerHTML =
-        '<strong>Star Alliance / United Pool:</strong> <strong>' + starPool.toLocaleString() + ' combined miles</strong> (Venture Miles transfer 1:1 to Aeroplan &amp; Turkish to book United flights alongside your United balance).';
-    }
-
-    vxBox.addEventListener('input', function() { updateCombinedWallet('box'); });
-    uaBox.addEventListener('input', function() { updateCombinedWallet('box'); });
-    ptsInput.addEventListener('input', function() { updateCombinedWallet('main'); });
-    progSelect.addEventListener('change', function() {
-      ptsInput.value = (progSelect.value === 'vx') ? vxBox.value : uaBox.value;
-      ptsInput.dispatchEvent(new Event('input'));
-    });
-
-    updateCombinedWallet('init');
-  })();
-</script>
-<script>
-  (function() {
-    var perksView = document.getElementById('view-perks');
-    if (!perksView) return;
-
-    // 1. Convert checkboxes into high-contrast AVAILABLE / USED tap pills
-    var allBoxes = perksView.querySelectorAll('input[type="checkbox"][data-perk]');
-    allBoxes.forEach(function(cb) {
-      var key = cb.getAttribute('data-perk');
-      var isQuarter = (key.indexOf('dc_q') === 0);
-
-      cb.style.display = 'none';
-      var pill = document.createElement('span');
-      pill.style.cssText = 'display:inline-block;padding:3px 9px;border-radius:99px;font-size:0.72rem;font-weight:800;letter-spacing:0.03em;cursor:pointer;user-select:none;flex-shrink:0;transition:all 0.15s;';
-      cb.parentNode.insertBefore(pill, cb.nextSibling);
-
-      var textSpan = pill.nextElementSibling;
-
-      function renderPill() {
-        var avail = cb.checked;
-        if (isQuarter) {
-          pill.textContent = avail ? '✓ ACTIVE' : 'ACTIVATE';
-          pill.style.background = avail ? '#16a34a' : '#ffedd5';
-          pill.style.color = avail ? '#ffffff' : '#9a3412';
-          pill.style.border = avail ? '1px solid #16a34a' : '1px solid #fdba74';
-          if (textSpan) textSpan.style.opacity = '1';
-        } else {
-          pill.textContent = avail ? 'AVAILABLE' : 'USED';
-          pill.style.background = avail ? '#dcfce7' : '#e2e8f0';
-          pill.style.color = avail ? '#166534' : '#64748b';
-          pill.style.border = avail ? '1px solid #86efac' : '1px solid #cbd5e1';
-          if (textSpan) {
-            textSpan.style.textDecoration = avail ? 'none' : 'line-through';
-            textSpan.style.opacity = avail ? '1' : '0.6';
-          }
-        }
-      }
-
-      cb.addEventListener('change', renderPill);
-      renderPill();
-    });
-
-    // 2. Make Reset button ONLY clear Discover Q1-Q4 categories
-    var resetBtn = document.getElementById('resetAnnBtn') || document.getElementById('resetPerksBtn');
-    if (resetBtn) {
-      var cleanBtn = resetBtn.cloneNode(true);
-      cleanBtn.textContent = 'Reset Discover Q1–Q4';
-      resetBtn.parentNode.replaceChild(cleanBtn, resetBtn);
-      cleanBtn.addEventListener('click', function() {
-        ['dc_q1', 'dc_q2', 'dc_q3', 'dc_q4'].forEach(function(key) {
-          var cb = document.querySelector('[data-perk="' + key + '"]');
-          if (cb && cb.checked) {
-            cb.checked = false;
-            cb.dispatchEvent(new Event('change'));
-          }
-        });
-        var t = document.getElementById('toast-5');
-        if (t) t.textContent = 'Discover Q1–Q4 categories reset!';
-      });
-    }
-  })();
-</script>
-<script>
-  (function() {
-    var AUTO_RESET_KEY = 'smartSwipeAutoResets_v1';
-    var DATES_KEY = 'smartSwipeDates_v1';
-
-    var now = new Date();
-    var curYear = now.getFullYear();
-    var today = new Date(curYear, now.getMonth(), now.getDate());
-
-    var resetLog = {};
-    try {
-      resetLog = JSON.parse(localStorage.getItem(AUTO_RESET_KEY) || '{}');
-    } catch (e) {}
-
-    var changed = false;
-
-    // 1. Auto-reset Discover Q1-Q4 checkboxes on January 1 of every new calendar year
-    if (resetLog.discoverYear !== curYear) {
-      if (typeof resetLog.discoverYear === 'number') {
-        ['dc_q1', 'dc_q2', 'dc_q3', 'dc_q4'].forEach(function(k) {
-          var cb = document.querySelector('[data-perk="' + k + '"]');
-          if (cb && cb.checked) {
-            cb.checked = false;
-            cb.dispatchEvent(new Event('change'));
-          }
-        });
-      }
-      resetLog.discoverYear = curYear;
-      changed = true;
-    }
-
-    // 2. Helper to flip a card's annual perks back to AVAILABLE on/after its anniversary date
-    function checkAnniversaryReset(mdStr, logKey, perkKeys) {
-      if (!mdStr || mdStr.indexOf('-') === -1) return;
-      var parts = mdStr.split('-');
-      var m = (parts.length === 2 ? parseInt(parts[0], 10) : parseInt(parts[1], 10)) - 1;
-      var d = (parts.length === 2 ? parseInt(parts[1], 10) : parseInt(parts[2], 10));
-      if (isNaN(m) || isNaN(d)) return;
-
-      var thisYearAnniv = new Date(curYear, m, d);
-      var lastAnnivYear = (today >= thisYearAnniv) ? curYear : (curYear - 1);
-
-      if (resetLog[logKey] !== lastAnnivYear) {
-        if (typeof resetLog[logKey] === 'number') {
-          perkKeys.forEach(function(k) {
-            var cb = document.querySelector('[data-perk="' + k + '"]');
-            if (cb && !cb.checked) {
-              cb.checked = true;
-              cb.dispatchEvent(new Event('change'));
-            }
-          });
-        }
-        resetLog[logKey] = lastAnnivYear;
-        changed = true;
-      }
-    }
-
-    var savedDates = {};
-    try {
-      savedDates = JSON.parse(localStorage.getItem(DATES_KEY) || '{}');
-    } catch (e) {}
-
-    checkAnniversaryReset(savedDates.uaAnniv, 'uaLastResetYear', ['ua_h1', 'ua_h2', 'ua_club1', 'ua_club2']);
-    checkAnniversaryReset(savedDates.vxAnniv, 'vxLastResetYear', ['vx_300']);
-
-    if (changed) {
-      try {
-        localStorage.setItem(AUTO_RESET_KEY, JSON.stringify(resetLog));
-      } catch (e) {}
-    }
-
-    // Record the current cycle year whenever you pick/update a renewal date on the site
-    ['uaAnniv', 'vxAnniv'].forEach(function(field) {
-      var mSel = document.getElementById(field + '_m');
-      var dSel = document.getElementById(field + '_d');
-      function stampCurrentCycle() {
-        if (!mSel || !dSel || !mSel.value || !dSel.value) return;
-        var m = parseInt(mSel.value, 10) - 1;
-        var d = parseInt(dSel.value, 10);
-        var thisYearAnniv = new Date(curYear, m, d);
-        var logKey = (field === 'uaAnniv') ? 'uaLastResetYear' : 'vxLastResetYear';
-        try {
-          var log = JSON.parse(localStorage.getItem(AUTO_RESET_KEY) || '{}');
-          log[logKey] = (today >= thisYearAnniv) ? curYear : (curYear - 1);
-          localStorage.setItem(AUTO_RESET_KEY, JSON.stringify(log));
-        } catch (e) {}
-      }
-      if (mSel) mSel.addEventListener('change', stampCurrentCycle);
-      if (dSel) dSel.addEventListener('change', stampCurrentCycle);
-    });
-  })();
-</script>
-<script>
-  (function() {
-    var amtInput = document.getElementById('amt');
-    if (!amtInput) return;
-
-    var presets = [25, 50, 100, 250, 500];
-    var rowHtml = '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">' +
-      presets.map(function(val) {
-        return '<button type="button" class="btn-sm btn-outline" data-preset="' + val + '" style="padding:4px 8px;font-size:0.75rem;flex:1;">$' + val + '</button>';
-      }).join('') +
-    '</div>';
-
-    amtInput.insertAdjacentHTML('afterend', rowHtml);
-
-    amtInput.parentElement.addEventListener('click', function(e) {
-      var val = e.target && e.target.getAttribute('data-preset');
-      if (!val) return;
-      amtInput.value = val;
-      amtInput.dispatchEvent(new Event('input'));
-    });
-  })();
+  // Boot app
+  document.getElementById('pts').value = state.balances[state.prog] || 75000;
+  renderAll();
+})();
 </script>
 </body>
 </html>
