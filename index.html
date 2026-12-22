@@ -1087,7 +1087,14 @@
   document.getElementById('picker-out').addEventListener('click', e => {
     const act = e.target && e.target.getAttribute('data-act');
     if (act === 'use-vx') { state.vxCreditAvail = false; saveState('$300 Venture X credit marked used'); renderAll(); }
-    if (act === 'use-ua') { state.uaHotelCredits = Math.max(0, state.uaHotelCredits - 1); saveState('$50 United credit marked used'); renderAll(); }
+    if (act === 'use-ua') {
+      if (state.perks.ua_h1) state.perks.ua_h1 = false;
+      else if (state.perks.ua_h2) state.perks.ua_h2 = false;
+      state.uaHotelCredits = (state.perks.ua_h1 ? 1 : 0) + (state.perks.ua_h2 ? 1 : 0);
+      saveState('$50 United credit marked used');
+      renderAll();
+    }
+
   });
 
   document.getElementById('hasCredit').addEventListener('change', e => {
@@ -1097,7 +1104,10 @@
   });
 
   document.getElementById('uaHotelCredits').addEventListener('change', e => {
-    state.uaHotelCredits = parseInt(e.target.value, 10) || 0;
+    const count = parseInt(e.target.value, 10) || 0;
+    state.uaHotelCredits = count;
+    state.perks.ua_h1 = count >= 1;
+    state.perks.ua_h2 = count === 2;
     saveState();
     renderAll();
   });
@@ -1117,8 +1127,9 @@
     if (e.target.getAttribute('data-toggle-vx')) { state.vxCreditAvail = !state.vxCreditAvail; saveState('Saved'); renderAll(); }
     const uaIdx = e.target.getAttribute('data-toggle-ua');
     if (uaIdx) {
-      const idx = parseInt(uaIdx, 10);
-      state.uaHotelCredits = (state.uaHotelCredits >= idx) ? (idx - 1) : idx;
+      const key = 'ua_h' + uaIdx;
+      state.perks[key] = !state.perks[key];
+      state.uaHotelCredits = (state.perks.ua_h1 ? 1 : 0) + (state.perks.ua_h2 ? 1 : 0);
       saveState('Saved');
       renderAll();
     }
@@ -1131,9 +1142,15 @@
     if (!key) return;
     const mVal = document.querySelector(`[data-anniv-m="${key}"]`).value;
     const dVal = document.querySelector(`[data-anniv-d="${key}"]`).value;
-    state.dates[key] = (mVal && dVal) ? `${mVal}-${dVal}` : '';
-    saveState('Anniversary date saved');
-    renderTab5Perks();
+    if (mVal && dVal) {
+      state.dates[key] = `${mVal}-${dVal}`;
+      saveState('Anniversary date saved');
+      renderTab5Perks();
+    } else if (!mVal && !dVal) {
+      state.dates[key] = '';
+      saveState('Anniversary date cleared');
+      renderTab5Perks();
+    }
   });
 
   document.getElementById('prog').addEventListener('change', e => {
