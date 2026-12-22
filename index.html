@@ -516,6 +516,8 @@ document.getElementById('hasCredit').parentElement.insertAdjacentHTML('afterend'
 
       function calcCard() {
         var cat = document.getElementById('cat').value;
+        var everydayVals = ['groceries', 'dining', 'gas', 'drugstores', 'home_dept', 'big_box_online', 'bills_streaming_transit', 'ent_fitness', 'wallets_paypal', 'electronics'];
+        if (everydayVals.indexOf(cat) !== -1) return;
         var amt = numVal('amt');
         var discUsed = Math.min(1500, numVal('discUsed'));
         var hasCredit = document.getElementById('hasCredit').checked;
