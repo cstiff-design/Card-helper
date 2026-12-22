@@ -314,25 +314,21 @@
       <div class="saved-toast" id="toast-2"></div>
     </div>
 
-    <!-- TAB 3: MILE VALUE -->
+    <!-- TAB 3: REDEEM POINTS -->
     <div id="view-value" class="hidden">
-      <div class="row-2">
-        <div>
-          <label for="prog">Points Program</label>
-          <select id="prog">
-            <option value="vx">Capital One Venture Miles</option>
-            <option value="ua">United MileagePlus Miles</option>
-          </select>
-        </div>
-        <div>
-          <label for="pts">Miles / Points Balance</label>
-          <input type="number" id="pts" value="75000" min="0" step="500" inputmode="numeric" />
-        </div>
-      </div>
+      <label for="redeemGoal">What are you redeeming points for?</label>
+      <select id="redeemGoal">
+        <option value="domestic">Domestic Flight (US / Canada)</option>
+        <option value="intl">International Flight (Europe / Asia)</option>
+        <option value="hotel">Hotel or Resort Stay</option>
+        <option value="cash">Cash Back / Statement Credit</option>
+      </select>
 
+      <div id="activeBalancesBox" style="margin-top:8px;"></div>
       <div id="value-out"></div>
       <div class="saved-toast" id="toast-3"></div>
     </div>
+
 
     <!-- TAB 4: CHEAT SHEET -->
     <div id="view-sheet" class="hidden">
@@ -568,9 +564,9 @@
 
   const tabBar = document.querySelector('.tabs');
   tabBar.innerHTML = [
-    ['picker', '1. Card'],
-    ['credit', '2. Credits'],
-    ['value', '3. Value'],
+    ['picker', '1. Swipe'],
+    ['credit', '2. Portals'],
+    ['value', '3. Redeem'],
     ['sheet', '4. Sheet'],
     ['perks', '5. Wallet']
   ].map(([id, label], i) =>
@@ -846,29 +842,96 @@
     }
   }
 
-  // 6. TAB 3 ("3. VALUE") & TAB 4 ("4. SHEET")
+  // 6. TAB 3 ("3. REDEEM") — WHICH POINTS TO BURN FIRST?
+  const POINT_PROGRAMS = [
+    {
+      id: 'vx', name: 'Capital One Venture Miles', cards: ['vx'], cls: '',
+      rates: { domestic: 0.017, intl: 0.022, hotel: 0.010, cash: 0.005 },
+      tips: {
+        domestic: 'Transfer 1:1 to Air Canada Aeroplan or Turkish Miles&Smiles for United domestic flights (often 7.5k–12.5k each way) or British Airways Avios for AA/Alaska.',
+        intl: 'Transfer 1:1 to Flying Blue (Air France/KLM Promo Rewards to Europe from 18.75k) or Aeroplan for Star Alliance business class.',
+        hotel: 'Book any hotel on Venture X (earning 2x–10x first), then use Travel Eraser at 1.0¢/mile within 90 days.',
+        cash: 'Avoid straight cash back (0.5¢/mile) — use Travel Eraser on any travel purchase for double the value (1.0¢/mile).'
+      }
+    },
+    {
+      id: 'ua', name: 'United MileagePlus Miles', cards: ['ua'], cls: 'united',
+      rates: { domestic: 0.014, intl: 0.018, hotel: 0.006, cash: 0.005 },
+      tips: {
+        domestic: 'Book Cardmember XN Saver economy on United.com (extra award seats out of ORD/DEN/IND) — especially strong on close-in high-cash flights.',
+        intl: 'Redeem for Polaris or Star Alliance partner business class (Lufthansa, Swiss, ANA) with low taxes and zero fuel surcharges.',
+        hotel: 'Poor value (~0.6¢/mile) via United Cruises/Hotels — save United miles for flights.',
+        cash: 'Not redeemable for cash — save for United or Star Alliance flights.'
+      }
+    },
+    {
+      id: 'chase', name: 'Chase Ultimate Rewards', cards: ['csp', 'cff', 'cfu'], cls: '',
+      rates: { domestic: 0.015, intl: 0.021, hotel: 0.020, cash: 0.010 },
+      tips: {
+        domestic: 'Transfer 1:1 to United, Southwest, or JetBlue (or book via Chase Travel at 1.25¢/pt if holding Sapphire Preferred).',
+        intl: 'Transfer 1:1 to Flying Blue, Virgin Atlantic, Aeroplan, or Iberia for high-value transatlantic/Japan awards.',
+        hotel: '#1 hotel points currency: transfer 1:1 to World of Hyatt for 1.8¢–2.3¢+ per point on free nights.',
+        cash: 'Solid 1.0¢/pt direct deposit or statement credit floor if you prefer cash.'
+      }
+    },
+    {
+      id: 'amex', name: 'Amex Membership Rewards', cards: ['amex_gold'], cls: 'discover',
+      rates: { domestic: 0.014, intl: 0.023, hotel: 0.008, cash: 0.006 },
+      tips: {
+        domestic: 'Transfer 1:1 to Delta SkyMiles or British Airways Avios for short-haul domestic hops.',
+        intl: '#1 international business class currency: transfer 1:1 to ANA, Aeroplan, Flying Blue, or Virgin Atlantic (often with 20%–30% transfer bonuses).',
+        hotel: 'Weak hotel transfer ratios (Hilton 1:2 = ~1.0¢/pt) — save Amex points for flights.',
+        cash: 'Low cash out rate (0.6¢/pt) unless you hold a Schwab Platinum.'
+      }
+    },
+    {
+      id: 'citi', name: 'Citi ThankYou Points', cards: ['citi_dc', 'citi_cc'], cls: '',
+      rates: { domestic: 0.013, intl: 0.018, hotel: 0.012, cash: 0.010 },
+      tips: {
+        domestic: 'Transfer to JetBlue, Avianca LifeMiles, or book at 1.0¢/pt in the Citi Travel portal.',
+        intl: 'Transfer 1:1 to Flying Blue, Virgin Atlantic, or Turkish Miles&Smiles for international awards.',
+        hotel: 'Transfer to Choice Privileges (1:2 ratio) for high-value Nordic/European or US stays.',
+        cash: 'Clean 1.0¢/pt direct deposit or statement credit.'
+      }
+    }
+  ];
+
   function renderTab3() {
-    const prog = document.getElementById('prog').value;
-    const pts = Math.max(0, parseFloat(document.getElementById('pts').value) || 0);
-    state.prog = prog;
-    state.balances[prog] = pts;
+    const goal = document.getElementById('redeemGoal').value;
+    const activeProgs = POINT_PROGRAMS.filter(p => p.cards.some(cid => state.wallet.includes(cid)));
+    const balBox = document.getElementById('activeBalancesBox');
     const out = document.getElementById('value-out');
 
-    if (prog === 'vx') {
-      out.innerHTML = `<div class="result-box"><span class="res-badge">1.0c / Mile Baseline</span>
-        <div class="res-title">Travel Eraser / Portal Offset: ${fmtMoney(pts * 0.01)}</div>
-        <div class="res-note">Book travel on Venture X (earning 2x–10x first), then erase the charge at 1c/mile within 90 days.</div></div>
-        <div class="result-box rank-2"><span class="res-badge">~1.7c–2.5c+ Sweet Spots</span>
-        <div class="res-title">1:1 Transfer Value: $${Math.round(pts * 0.018).toLocaleString()} – $${Math.round(pts * 0.025).toLocaleString()}</div>
-        <div class="res-note"><strong>Top Partners:</strong> Air Canada Aeroplan (United metal, no fuel surcharges), Flying Blue (Europe Promo Rewards), British Airways Avios (short AA/Alaska hops).</div></div>`;
-    } else {
-      out.innerHTML = `<div class="result-box united"><span class="res-badge">~1.2c / Mile Typical</span>
-        <div class="res-title">Standard Economy Award Value: ~$${Math.round(pts * 0.012).toLocaleString()}</div>
-        <div class="res-note">Includes expanded <strong>XN cardmember saver inventory</strong> on United.com.</div></div>
-        <div class="result-box rank-2 united"><span class="res-badge">~1.6c–2.4c+ Sweet Spots</span>
-        <div class="res-title">Saver &amp; Partner Business Value: $${Math.round(pts * 0.016).toLocaleString()} – $${Math.round(pts * 0.024).toLocaleString()}</div>
-        <div class="res-note"><strong>Top Redemptions:</strong> Peak ORD/DEN XN Saver economy, transatlantic/Japan partner business (ANA, Lufthansa, Swiss), and close-in domestic flights.</div></div>`;
+    if (activeProgs.length === 0) {
+      balBox.innerHTML = '';
+      out.innerHTML = `<div class="result-box discover"><div class="res-title">Cash-Back Only Wallet</div><div class="res-note">Your checked cards earn direct cash back (1%–5%) rather than travel points — redeem straight to your statement anytime!</div></div>`;
+      return;
     }
+
+    balBox.innerHTML = `<div class="row-2">${activeProgs.map(p => {
+      const bal = state.balances[p.id] !== undefined ? state.balances[p.id] : 50000;
+      return `<div>
+        <label for="bal_${p.id}" style="margin:6px 0 4px;font-size:0.78rem;">${p.name.replace(' Miles', '').replace(' Points', '')} Balance</label>
+        <input type="number" id="bal_${p.id}" data-prog-bal="${p.id}" value="${bal}" min="0" step="500" inputmode="numeric" style="padding:8px;font-size:0.92rem;" />
+      </div>`;
+    }).join('')}</div>`;
+
+    const ranked = activeProgs.map(p => {
+      const bal = state.balances[p.id] !== undefined ? state.balances[p.id] : 50000;
+      const cpp = p.rates[goal];
+      return { prog: p, bal, cpp, estVal: bal * cpp };
+    }).sort((a, b) => b.cpp - a.cpp);
+
+    out.innerHTML = ranked.map((item, i) => `
+      ${i === 1 ? '<div class="divider-label">Other Active Point Balances</div>' : ''}
+      <div class="result-box ${item.prog.cls} ${i ? 'rank-' + Math.min(3, i + 1) : ''}">
+        <span class="res-badge rank-tag-${Math.min(3, i + 1)}">${i === 0 ? '#1 Burn First' : '#' + (i + 1) + ' Alternative'}</span>
+        <span class="res-badge">~${(item.cpp * 100).toFixed(1)}¢ / pt est.</span>
+        <div class="res-title">${item.prog.name} (${item.bal.toLocaleString()} pts)</div>
+        <div class="res-stats">Est. Redemption Value: ~$${Math.round(item.estVal).toLocaleString()}</div>
+        <div class="res-note">${item.prog.tips[goal]}</div>
+      </div>
+    `).join('');
   }
 
   function renderTab4() {
