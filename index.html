@@ -902,20 +902,76 @@
     }).join('');
   }
 
-  // 7. TAB 5 PERKS & CREDITS RENDERER (Synced with Tab 1 & Tab 2)
+  // 7. TAB 5 PERKS & CREDITS RENDERER (Full Checklists, Countdowns & Ongoing Perks)
+  function calcCountdown(mdStr) {
+    if (!mdStr || mdStr.indexOf('-') === -1) return null;
+    const [mStr, dStr] = mdStr.split('-');
+    const m = parseInt(mStr, 10) - 1;
+    const d = parseInt(dStr, 10);
+    if (isNaN(m) || isNaN(d)) return null;
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let next = new Date(today.getFullYear(), m, d);
+    if (next <= today) next = new Date(today.getFullYear() + 1, m, d);
+    return {
+      days: Math.round((next - today) / 86400000),
+      label: next.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+    };
+  }
+
+  function renderAnnivFooter(cardKey, label) {
+    const md = state.dates[cardKey] || '';
+    const [curM, curD] = md ? md.split('-') : ['', ''];
+    const info = calcCountdown(md);
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const mOpts = '<option value="">Month</option>' + months.map((m, idx) =>
+      `<option value="${idx + 1}" ${String(idx + 1) === curM ? 'selected' : ''}>${m}</option>`
+    ).join('');
+    let dOpts = '<option value="">Day</option>';
+    for (let d = 1; d <= 31; d++) {
+      dOpts += `<option value="${d}" ${String(d) === curD ? 'selected' : ''}>${d}</option>`;
+    }
+    const badgeColor = !info ? 'background:#e2e8f0;color:#334155;'
+      : info.days <= 45 ? 'background:#fef3c7;color:#92400e;'
+      : 'background:#dcfce7;color:#166534;';
+    return `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:0.8rem;">
+        <span style="font-weight:600;color:#475569;">${label}:</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:0.72rem;font-weight:700;padding:2px 7px;border-radius:99px;${badgeColor}">${info ? `Resets in ${info.days}d (${info.label})` : 'Set Date'}</span>
+          <select data-anniv-m="${cardKey}" style="width:auto;padding:4px 6px;font-size:0.8rem;">${mOpts}</select>
+          <select data-anniv-d="${cardKey}" style="width:auto;padding:4px 6px;font-size:0.8rem;">${dOpts}</select>
+        </div>
+      </div>`;
+  }
+
+  function pillBtn(attr, isAvail, activeLabel = 'AVAILABLE', usedLabel = 'USED') {
+    const style = isAvail
+      ? 'border:1px solid #86efac;background:#dcfce7;color:#166534;'
+      : 'border:1px solid #cbd5e1;background:#e2e8f0;color:#64748b;';
+    return `<button type="button" ${attr} style="padding:3px 9px;border-radius:99px;font-size:0.72rem;font-weight:800;cursor:pointer;margin-right:6px;${style}">${isAvail ? activeLabel : usedLabel}</button>`;
+  }
+
   function renderTab5Perks() {
     const box = document.getElementById('perksContainer');
     let html = '';
 
     if (state.wallet.includes('dc')) {
       html += `<div class="result-box discover">
-        <span class="pill p-dc">Discover it Cash Back</span>
-        <div class="res-note" style="margin:6px 0;"><strong>Quarterly 5% Activation ($1,500/qtr cap):</strong></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span class="pill p-dc">Discover it Cash Back</span>
+          <button type="button" data-reset-dc="1" class="btn-sm btn-reset" style="padding:3px 8px;font-size:0.72rem;">Reset Q1–Q4</button>
+        </div>
+        <div class="res-note" style="margin-bottom:6px;"><strong>Quarterly 5% Activation ($1,500/qtr cap):</strong></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           ${['q1', 'q2', 'q3', 'q4'].map(q => {
             const on = !!state.perks['dc_' + q];
             return `<button type="button" data-toggle-perk="dc_${q}" style="padding:4px 10px;border-radius:99px;font-size:0.74rem;font-weight:800;cursor:pointer;border:1px solid ${on ? '#16a34a' : '#fdba74'};background:${on ? '#16a34a' : '#ffedd5'};color:${on ? '#fff' : '#9a3412'};">${q.toUpperCase()}: ${on ? '✓ ACTIVE' : 'ACTIVATE'}</button>`;
           }).join('')}
+        </div>
+        <div class="res-note">
+          • <strong>Ongoing:</strong> Redeem cash back for Discounted Gift Cards (5%–20% bonus).<br/>
+          • <strong>Ongoing:</strong> Capital One Café Discount (50% off handcrafted drinks).
         </div>
       </div>`;
     }
@@ -923,12 +979,21 @@
     if (state.wallet.includes('ua')) {
       const h1 = state.uaHotelCredits >= 1;
       const h2 = state.uaHotelCredits >= 2;
+      const c1 = !!state.perks.ua_club1;
+      const c2 = !!state.perks.ua_club2;
       html += `<div class="result-box united">
         <span class="pill p-ua">United Explorer</span>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;font-size:0.86rem;">
-          <div><button type="button" data-toggle-ua="1" style="padding:3px 9px;border-radius:99px;font-size:0.72rem;font-weight:800;cursor:pointer;border:1px solid ${h1 ? '#86efac' : '#cbd5e1'};background:${h1 ? '#dcfce7' : '#e2e8f0'};color:${h1 ? '#166534' : '#64748b'};margin-right:6px;">${h1 ? 'AVAILABLE' : 'USED'}</button><strong>$50 Hotel Credit #1</strong> (Prepaid United Hotels)</div>
-          <div><button type="button" data-toggle-ua="2" style="padding:3px 9px;border-radius:99px;font-size:0.72rem;font-weight:800;cursor:pointer;border:1px solid ${h2 ? '#86efac' : '#cbd5e1'};background:${h2 ? '#dcfce7' : '#e2e8f0'};color:${h2 ? '#166534' : '#64748b'};margin-right:6px;">${h2 ? 'AVAILABLE' : 'USED'}</button><strong>$50 Hotel Credit #2</strong> (Prepaid United Hotels)</div>
+          <div>${pillBtn('data-toggle-ua="1"', h1)}<span style="${h1 ? '' : 'text-decoration:line-through;opacity:0.6;'}"><strong>Anniversary:</strong> $50 Hotel Credit #1 (Prepaid United Hotels)</span></div>
+          <div>${pillBtn('data-toggle-ua="2"', h2)}<span style="${h2 ? '' : 'text-decoration:line-through;opacity:0.6;'}"><strong>Anniversary:</strong> $50 Hotel Credit #2 (Prepaid United Hotels)</span></div>
+          <div>${pillBtn('data-toggle-perk="ua_club1"', c1)}<span style="${c1 ? '' : 'text-decoration:line-through;opacity:0.6;'}"><strong>Anniversary:</strong> United Club One-Time Pass #1 (United app Wallet)</span></div>
+          <div>${pillBtn('data-toggle-perk="ua_club2"', c2)}<span style="${c2 ? '' : 'text-decoration:line-through;opacity:0.6;'}"><strong>Anniversary:</strong> United Club One-Time Pass #2 (United app Wallet)</span></div>
         </div>
+        <div class="res-note" style="margin-top:10px;border-top:1px solid #e2e8f0;padding-top:8px;">
+          • <strong>Calendar Year:</strong> $10k spend → $100 TravelBank; $20k spend → 10k-mile award discount.<br/>
+          • <strong>Every 4 Years:</strong> Global Entry / TSA PreCheck / NEXUS credit (up to $120).
+        </div>
+        ${renderAnnivFooter('uaAnniv', 'Card Anniversary')}
       </div>`;
     }
 
@@ -937,8 +1002,14 @@
       html += `<div class="result-box">
         <span class="pill p-vx">Capital One Venture X</span>
         <div style="margin-top:8px;font-size:0.86rem;">
-          <button type="button" data-toggle-vx="1" style="padding:3px 9px;border-radius:99px;font-size:0.72rem;font-weight:800;cursor:pointer;border:1px solid ${vxOn ? '#86efac' : '#cbd5e1'};background:${vxOn ? '#dcfce7' : '#e2e8f0'};color:${vxOn ? '#166534' : '#64748b'};margin-right:6px;">${vxOn ? 'AVAILABLE' : 'USED'}</button><strong>$300 Annual Travel Credit</strong> (Capital One Travel)
+          ${pillBtn('data-toggle-vx="1"', vxOn)}<span style="${vxOn ? '' : 'text-decoration:line-through;opacity:0.6;'}"><strong>Anniversary:</strong> $300 Travel Credit (Capital One Travel)</span>
         </div>
+        <div class="res-note" style="margin-top:10px;border-top:1px solid #dbeafe;padding-top:8px;">
+          • <strong>Anniversary (Auto):</strong> 10,000 Anniversary Miles auto-deposit after renewal.<br/>
+          • <strong>Every 4 Years:</strong> Global Entry / TSA PreCheck / NEXUS credit (up to $120).<br/>
+          • <strong>Ongoing:</strong> Unlimited Capital One Lounge &amp; Priority Pass access.
+        </div>
+        ${renderAnnivFooter('vxAnniv', 'Card Anniversary')}
       </div>`;
     }
     box.innerHTML = html;
@@ -1038,6 +1109,11 @@
   document.getElementById('perksContainer').addEventListener('click', e => {
     const perk = e.target.getAttribute('data-toggle-perk');
     if (perk) { state.perks[perk] = !state.perks[perk]; saveState('Saved'); renderTab5Perks(); }
+    if (e.target.getAttribute('data-reset-dc')) {
+      ['dc_q1', 'dc_q2', 'dc_q3', 'dc_q4'].forEach(k => { state.perks[k] = false; });
+      saveState('Discover Q1–Q4 reset');
+      renderTab5Perks();
+    }
     if (e.target.getAttribute('data-toggle-vx')) { state.vxCreditAvail = !state.vxCreditAvail; saveState('Saved'); renderAll(); }
     const uaIdx = e.target.getAttribute('data-toggle-ua');
     if (uaIdx) {
@@ -1045,6 +1121,21 @@
       state.uaHotelCredits = (state.uaHotelCredits >= idx) ? (idx - 1) : idx;
       saveState('Saved');
       renderAll();
+    }
+  });
+
+  document.getElementById('perksContainer').addEventListener('change', e => {
+    const mKey = e.target.getAttribute('data-anniv-m');
+    const dKey = e.target.getAttribute('data-anniv-d');
+    const key = mKey || dKey;
+    if (!key) return;
+    const mVal = document.querySelector(`[data-anniv-m="${key}"]`).value;
+    const dVal = document.querySelector(`[data-anniv-d="${key}"]`).value;
+    state.dates[key] = (mVal && dVal) ? `${mVal}-${dVal}` : '';
+    saveState('Anniversary date saved');
+    renderTab5Perks();
+  });
+
     }
   });
 
