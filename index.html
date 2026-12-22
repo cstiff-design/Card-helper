@@ -609,6 +609,7 @@
       return;
     }
     state.wallet = checked;
+    document.getElementById('walletSummaryCount').textContent = `${checked.length} card${checked.length === 1 ? '' : 's'} selected`;
     saveState('Wallet updated');
     renderAll();
   });
