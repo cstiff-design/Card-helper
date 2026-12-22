@@ -579,12 +579,14 @@
 
   document.getElementById('view-sheet').insertAdjacentHTML('afterend', `
     <div id="view-perks" class="hidden">
-      <div class="result-box" style="background:#f8fafc;border-left-color:#1e3a8a;margin-top:0;">
-        <span class="res-badge rank-tag-1">Active Wallet</span>
-        <div class="res-title">Select the Cards You Own</div>
-        <div class="res-note" style="margin-bottom:8px;">Only checked cards appear in your Tab 1 recommendations and Cheat Sheet.</div>
+      <details id="walletDrawer" class="result-box" style="background:#f8fafc;border-left-color:#1e3a8a;margin-top:0;">
+        <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#1e3a8a;">
+          <span><span class="res-badge rank-tag-1">Active Wallet</span> <span id="walletSummaryCount">${state.wallet.length} cards selected</span></span>
+          <span style="font-size:0.78rem;color:#475569;">Edit Cards ▾</span>
+        </summary>
+        <div class="res-note" style="margin:8px 0;">Only checked cards appear in your Tab 1 recommendations and Cheat Sheet.</div>
         <div id="walletChecklist" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;"></div>
-      </div>
+      </details>
       <div id="perksContainer"></div>
       <div class="saved-toast" id="toast-5"></div>
     </div>
