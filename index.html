@@ -1216,78 +1216,114 @@ document.getElementById('hasCredit').parentElement.insertAdjacentHTML('afterend'
     var vxCheckTab5 = document.querySelector('[data-perk="vx_300"]');
     var uaCheck1Tab5 = document.querySelector('[data-perk="ua_h1"]');
     var uaCheck2Tab5 = document.querySelector('[data-perk="ua_h2"]');
+    var isSyncing = false;
 
-    function triggerChange(el) {
-      if (el) el.dispatchEvent(new Event('change'));
+    function persistPerks() {
+      var data = {};
+      document.querySelectorAll('#view-perks input[type="checkbox"]').forEach(function(cb) {
+        data[cb.getAttribute('data-perk')] = cb.checked;
+      });
+      try { localStorage.setItem(PERKS_KEY, JSON.stringify(data)); } catch (e) {}
     }
 
-    // 1. Tab 5 -> Tab 2 Sync (Checked in Tab 5 = Available)
-    if (vxCheckTab5 && vxCheckTab2) {
+    function setVxCreditState(isAvail, source) {
+      if (isSyncing) return;
+      isSyncing = true;
+
+      if (vxCheckTab2 && vxCheckTab2.checked !== isAvail) {
+        vxCheckTab2.checked = isAvail;
+      }
+      if (vxCheckTab5 && vxCheckTab5.checked !== isAvail) {
+        vxCheckTab5.checked = isAvail;
+        // Update the AVAILABLE / USED pill visuals directly
+        vxCheckTab5.dispatchEvent(new Event('change'));
+      }
+
+      // Save both storage keys so reload never disagrees
+      persistPerks();
+      try {
+        var mainState = JSON.parse(localStorage.getItem('cardTravelHelper_v5') || '{}');
+        mainState.hasCredit = isAvail;
+        localStorage.setItem('cardTravelHelper_v5', JSON.stringify(mainState));
+      } catch (e) {}
+
+      // Refresh Tab 1 & Tab 2 calculations
+      if (source !== 'tab2' && vxCheckTab2) {
+        vxCheckTab2.dispatchEvent(new Event('change'));
+      }
+
+      isSyncing = false;
+    }
+
+    // 1. Tab 5 -> Tab 2
+    if (vxCheckTab5) {
       vxCheckTab5.addEventListener('change', function() {
-        var desired = vxCheckTab5.checked;
-        if (vxCheckTab2.checked !== desired) {
-          vxCheckTab2.checked = desired;
-          triggerChange(vxCheckTab2);
-        }
+        setVxCreditState(vxCheckTab5.checked, 'tab5');
       });
     }
 
-    function syncUaFromTab5() {
-      if (!uaSelectTab2 || !uaCheck1Tab5 || !uaCheck2Tab5) return;
-      var availCount = (uaCheck1Tab5.checked ? 1 : 0) + (uaCheck2Tab5.checked ? 1 : 0);
-      var leftVal = String(Math.min(2, Math.max(0, availCount)));
-      if (uaSelectTab2.value !== leftVal) {
-        uaSelectTab2.value = leftVal;
-        triggerChange(uaSelectTab2);
-      }
-    }
-    if (uaCheck1Tab5) uaCheck1Tab5.addEventListener('change', syncUaFromTab5);
-    if (uaCheck2Tab5) uaCheck2Tab5.addEventListener('change', syncUaFromTab5);
-
-    // 2. Tab 2 (and Tab 1 "Mark Used" buttons) -> Tab 5 Sync
-    function syncTab5FromTab2() {
-      var changed = false;
-      if (vxCheckTab5 && vxCheckTab2) {
-        var vxAvail = vxCheckTab2.checked;
-        if (vxCheckTab5.checked !== vxAvail) {
-          vxCheckTab5.checked = vxAvail;
-          changed = true;
-        }
-      }
-      if (uaSelectTab2 && uaCheck1Tab5 && uaCheck2Tab5) {
-        var left = parseInt(uaSelectTab2.value, 10) || 0;
-        var c1 = left >= 1;
-        var c2 = left === 2;
-        if (uaCheck1Tab5.checked !== c1 || uaCheck2Tab5.checked !== c2) {
-          uaCheck1Tab5.checked = c1;
-          uaCheck2Tab5.checked = c2;
-          changed = true;
-        }
-      }
-      if (changed) {
-        var data = {};
-        document.querySelectorAll('#view-perks input[type="checkbox"]').forEach(function(cb) {
-          data[cb.getAttribute('data-perk')] = cb.checked;
-        });
-        try { localStorage.setItem(PERKS_KEY, JSON.stringify(data)); } catch (e) {}
-      }
+    // 2. Tab 2 -> Tab 5
+    if (vxCheckTab2) {
+      vxCheckTab2.addEventListener('change', function() {
+        setVxCreditState(vxCheckTab2.checked, 'tab2');
+      });
     }
 
-    if (vxCheckTab2) vxCheckTab2.addEventListener('change', syncTab5FromTab2);
-    if (uaSelectTab2) uaSelectTab2.addEventListener('change', syncTab5FromTab2);
+    // 3. Tab 1 "Mark Used" button -> Tab 2 & Tab 5
     document.getElementById('picker-out').addEventListener('click', function(e) {
       var act = e.target && e.target.getAttribute('data-action');
-      if (act === 'mark-credit-used' || act === 'mark-ua-credit-used') {
+      if (act === 'mark-credit-used') {
+        setTimeout(function() { setVxCreditState(false, 'tab1'); }, 0);
+      } else if (act === 'mark-ua-credit-used') {
         setTimeout(syncTab5FromTab2, 0);
       }
     });
 
-    // Keep Tab 2 aligned with Tab 5 on initial page load
-    if (vxCheckTab5 && vxCheckTab2 && vxCheckTab2.checked !== vxCheckTab5.checked) {
-      vxCheckTab2.checked = vxCheckTab5.checked;
-      triggerChange(vxCheckTab2);
+    // Keep United $50 hotel credits synced as well
+    function syncUaFromTab5() {
+      if (isSyncing || !uaSelectTab2 || !uaCheck1Tab5 || !uaCheck2Tab5) return;
+      isSyncing = true;
+      var availCount = (uaCheck1Tab5.checked ? 1 : 0) + (uaCheck2Tab5.checked ? 1 : 0);
+      var leftVal = String(Math.min(2, Math.max(0, availCount)));
+      if (uaSelectTab2.value !== leftVal) {
+        uaSelectTab2.value = leftVal;
+        uaSelectTab2.dispatchEvent(new Event('change'));
+      }
+      isSyncing = false;
     }
+    if (uaCheck1Tab5) uaCheck1Tab5.addEventListener('change', syncUaFromTab5);
+    if (uaCheck2Tab5) uaCheck2Tab5.addEventListener('change', syncUaFromTab5);
+
+    function syncTab5FromTab2() {
+      if (isSyncing || !uaSelectTab2 || !uaCheck1Tab5 || !uaCheck2Tab5) return;
+      isSyncing = true;
+      var left = parseInt(uaSelectTab2.value, 10) || 0;
+      var c1 = left >= 1;
+      var c2 = left === 2;
+      if (uaCheck1Tab5.checked !== c1) {
+        uaCheck1Tab5.checked = c1;
+        uaCheck1Tab5.dispatchEvent(new Event('change'));
+      }
+      if (uaCheck2Tab5.checked !== c2) {
+        uaCheck2Tab5.checked = c2;
+        uaCheck2Tab5.dispatchEvent(new Event('change'));
+      }
+      persistPerks();
+      isSyncing = false;
+    }
+    if (uaSelectTab2) uaSelectTab2.addEventListener('change', syncTab5FromTab2);
+
+    // Initial load alignment: trust saved Tab 5 perks if present, otherwise match Tab 2
+    try {
+      var savedPerks = JSON.parse(localStorage.getItem(PERKS_KEY) || '{}');
+      if (typeof savedPerks.vx_300 === 'boolean') {
+        setVxCreditState(savedPerks.vx_300, 'init');
+      } else if (vxCheckTab2) {
+        setVxCreditState(vxCheckTab2.checked, 'init');
+      }
+    } catch (e) {}
     syncUaFromTab5();
+
 
     // 3. Include Tab 5 Perks & uaHotelCredits in Backup / Restore
     var oldExport = document.getElementById('exportBtn');
