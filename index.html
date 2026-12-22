@@ -974,12 +974,6 @@ document.getElementById('hasCredit').parentElement.insertAdjacentHTML('afterend'
       }
 
       // Event Listeners
-      document.querySelectorAll('.tab').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-          showTab(btn.getAttribute('data-tab'));
-        });
-      });
-
       document.getElementById('cat').addEventListener('change', calcCard);
       document.getElementById('amt').addEventListener('input', calcCard);
       document.getElementById('discUsed').addEventListener('input', function() {
