@@ -530,7 +530,7 @@
     vxCreditAvail: true,
     uaHotelCredits: 2,
     checkBag: true,
-    perks: { dc_q1: false, dc_q2: false, dc_q3: false, dc_q4: false, ua_club1: true, ua_club2: true },
+    perks: { dc_q1: false, dc_q2: false, dc_q3: false, dc_q4: false, ua_h1: true, ua_h2: true, ua_club1: true, ua_club2: true },
     dates: { vxAnniv: '', uaAnniv: '' },
     prog: 'vx',
     balances: { vx: 75000, ua: 50000 }
@@ -977,8 +977,8 @@
     }
 
     if (state.wallet.includes('ua')) {
-      const h1 = state.uaHotelCredits >= 1;
-      const h2 = state.uaHotelCredits >= 2;
+      const h1 = !!state.perks.ua_h1;
+      const h2 = !!state.perks.ua_h2;
       const c1 = !!state.perks.ua_club1;
       const c2 = !!state.perks.ua_club2;
       html += `<div class="result-box united">
