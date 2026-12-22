@@ -1545,7 +1545,8 @@ document.getElementById('hasCredit').parentElement.insertAdjacentHTML('afterend'
        '<option value="bills_streaming_transit">Utilities, Streaming &amp; Transit</option>' +
        '<option value="ent_fitness">Entertainment &amp; Fitness Clubs</option>' +
        '<option value="wallets_paypal">Digital Wallets (Apple/Google Pay) &amp; PayPal</option>' +
-       '<option value="electronics">Big Electronics / Warranties</option>';
+       '<option value="electronics">Big Electronics / Warranties</option>'+
+       '<option value="general_retail">General Retail, Clothing &amp; Other</option>';
     }
 
     var allOpts = Array.prototype.slice.call(catSel.querySelectorAll('option'));
@@ -1612,7 +1613,7 @@ document.getElementById('hasCredit').parentElement.insertAdjacentHTML('afterend'
     // 4. Render results for the expanded Everyday categories (auto-promoting Discover if active 5%)
     function renderEverydayResult() {
       var val = catSel.value;
-      var customVals = ['groceries', 'dining', 'gas', 'drugstores', 'home_dept', 'big_box_online', 'bills_streaming_transit', 'ent_fitness', 'wallets_paypal', 'electronics'];
+      var customVals = ['groceries', 'dining', 'gas', 'drugstores', 'home_dept', 'big_box_online', 'bills_streaming_transit', 'ent_fitness', 'wallets_paypal', 'electronics', 'general_retail'];
       var active5 = isCategoryActive5Pct(val);
 
       if (customVals.indexOf(val) === -1 && !active5) return;
