@@ -1198,7 +1198,7 @@
     }
   });
 
-  document.getElementById('perksContainer').addEventListener('change', e => {
+   document.getElementById('perksContainer').addEventListener('change', e => {
     const mKey = e.target.getAttribute('data-anniv-m');
     const dKey = e.target.getAttribute('data-anniv-d');
     const key = mKey || dKey;
@@ -1216,11 +1216,20 @@
     }
   });
 
-  document.getElementById('prog').addEventListener('change', e => {
-    document.getElementById('pts').value = state.balances[e.target.value] || 50000;
-    renderTab3();
+  document.getElementById('redeemGoal').addEventListener('change', renderTab3);
+  document.getElementById('activeBalancesBox').addEventListener('input', e => {
+    const pid = e.target && e.target.getAttribute('data-prog-bal');
+    if (!pid) return;
+    state.balances[pid] = Math.max(0, parseFloat(e.target.value) || 0);
+    saveState();
+    const progObj = POINT_PROGRAMS.find(p => p.id === pid);
+    const cpp = progObj.rates[document.getElementById('redeemGoal').value];
+    const cardTitle = Array.from(document.querySelectorAll('#value-out .res-title')).find(el => el.textContent.includes(progObj.name));
+    if (cardTitle) {
+      cardTitle.textContent = `${progObj.name} (${state.balances[pid].toLocaleString()} pts)`;
+      cardTitle.nextElementSibling.textContent = `Est. Redemption Value: ~$${Math.round(state.balances[pid] * cpp).toLocaleString()}`;
+    }
   });
-  document.getElementById('pts').addEventListener('input', () => { saveState(); renderTab3(); });
 
   // Backup & Restore
   document.getElementById('exportBtn').addEventListener('click', () => {
@@ -1243,7 +1252,6 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
   // Boot app
-  document.getElementById('pts').value = state.balances[state.prog] || 75000;
   renderAll();
 })();
 </script>
