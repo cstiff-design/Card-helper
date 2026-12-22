@@ -1540,7 +1540,8 @@ document.getElementById('hasCredit').parentElement.insertAdjacentHTML('afterend'
        '<option value="ent_fitness">Entertainment &amp; Fitness Clubs</option>' +
        '<option value="wallets_paypal">Digital Wallets (Apple/Google Pay) &amp; PayPal</option>' +
        '<option value="electronics">Big Electronics / Warranties</option>'+
-       '<option value="general_retail">General Retail, Clothing &amp; Other</option>';
+       '<option value="general_retail">General Retail, Clothing &amp; Other</option>'+
+       '<option value="services">Medical, Auto Repair &amp; Services</option>';
     }
 
     var allOpts = Array.prototype.slice.call(catSel.querySelectorAll('option'));
@@ -1577,13 +1578,6 @@ document.getElementById('hasCredit').parentElement.insertAdjacentHTML('afterend'
       { val: 'bills_streaming_transit', words: ['utilit', 'bill', 'electric', 'internet', 'cable', 'phone', 'streaming', 'netflix', 'spotify', 'hulu', 'disney', 'transit', 'subway', 'uber', 'lyft'] },
       { val: 'ent_fitness', words: ['entertainment', 'movie', 'concert', 'theater', 'sport', 'amusement', 'fitness', 'gym'] },
       { val: 'wallets_paypal', words: ['digital wallet', 'apple pay', 'google pay', 'samsung pay', 'paypal'] },
-      { val: 'flight_united_direct', words: ['travel', 'flight', 'airline'] },
-      { val: 'flight_c1_portal', words: ['travel', 'flight', 'airline'] },
-      { val: 'flight_other_direct', words: ['travel', 'flight', 'airline'] },
-      { val: 'hotel_c1_portal', words: ['travel', 'hotel', 'resort'] },
-      { val: 'hotel_united_portal', words: ['travel', 'hotel', 'resort'] },
-      { val: 'hotel_direct', words: ['travel', 'hotel', 'resort'] },
-      { val: 'rental', words: ['travel', 'rental', 'car'] }
     ];
 
     function isCategoryActive5Pct(val) {
@@ -1607,7 +1601,7 @@ document.getElementById('hasCredit').parentElement.insertAdjacentHTML('afterend'
     // 4. Render results for the expanded Everyday categories (auto-promoting Discover if active 5%)
     function renderEverydayResult() {
       var val = catSel.value;
-      var customVals = ['groceries', 'dining', 'gas', 'drugstores', 'home_dept', 'big_box_online', 'bills_streaming_transit', 'ent_fitness', 'wallets_paypal', 'electronics', 'general_retail'];
+      var customVals = ['groceries', 'dining', 'gas', 'drugstores', 'home_dept', 'big_box_online', 'bills_streaming_transit', 'ent_fitness', 'wallets_paypal', 'electronics', 'general_retail', 'services'];
       var active5 = isCategoryActive5Pct(val);
 
       if (customVals.indexOf(val) === -1 && !active5) return;
