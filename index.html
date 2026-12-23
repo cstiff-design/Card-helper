@@ -937,7 +937,7 @@ f
       const creditUsed = canUseCredit ? Math.min(cost, p.creditAmount) : 0;
       const netSpend = Math.max(0, cost - creditUsed);
 
-      let usePortal = hasRealPortal && !p.preferDirectFlight;
+      let usePortal = hasRealPortal;
       if (kind === 'flight' && p.preferDirectFlight) usePortal = false;
 
       let mult = c.rates.default;
