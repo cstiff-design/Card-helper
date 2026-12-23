@@ -1002,7 +1002,6 @@ f
       </div>
     `).join('');
   }
-
   
   // =========================================================================
   // 6. TAB 3 ("3. REDEEM") — DYNAMIC POINT PROGRAM RANKER
@@ -1082,13 +1081,7 @@ f
       </div>`;
     }).join('')}</div>`;
 
-    const ranked = activeProgs.map(p => {
-      const bal = state.balances[p.id] !== undefined ? state.balances[p.id] : 50000;
-      const cpp = p.rates[goal];
-      return { prog: p, bal, cpp, estVal: bal * cpp };
-    }).sort((a, b) => b.cpp - a.cpp);
-
-        const qCash = parseFloat(document.getElementById('quoteCash').value) || 0;
+    const qCash = parseFloat(document.getElementById('quoteCash').value) || 0;
     const qPts = parseFloat(document.getElementById('quotePts').value) || 0;
 
     const ranked = activeProgs.map(p => {
