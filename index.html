@@ -289,13 +289,14 @@
       <div class="saved-toast" id="toast-1"></div>
     </div>
 
-    <!-- TAB 2: $300 CREDIT -->
+    
+    <!-- TAB 2: PORTALS & CREDITS -->
     <div id="view-credit" class="hidden">
       <label for="tripType">What are you booking?</label>
       <select id="tripType">
-        <option value="resort">Resort / Hotel Stay</option>
-        <option value="united_flight">United Airlines Flight</option>
-        <option value="legacy_flight">Delta / American / Alaska Flight</option>
+        <option value="hotel">Resort / Hotel Stay</option>
+        <option value="flight">Flight</option>
+        <option value="rental">Rental Car</option>
       </select>
 
       <label for="tripCost">Total Booking Cost ($)</label>
@@ -311,9 +312,10 @@
         <span>Checking a bag (or Basic Economy carry-on) on United</span>
       </label>
 
-      <div id="credit-out" class="result-box"></div>
+      <div id="credit-out"></div>
       <div class="saved-toast" id="toast-2"></div>
     </div>
+
 
     <!-- TAB 3: REDEEM POINTS -->
     <div id="view-value" class="hidden">
@@ -890,10 +892,11 @@ f
   staticCreditRow.classList.add('hidden');
 
   function renderTab2() {
-    const type = document.getElementById('tripType').value;
+    const kind = document.getElementById('tripType').value; // 'hotel' | 'flight' | 'rental'
     const cost = Math.max(0, parseFloat(document.getElementById('tripCost').value) || 0);
     const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id));
 
+    // Render active credit toggles/dropdowns right below booking cost
     const creditCards = activeCards.filter(c => c.portal && c.portal.creditAmount);
     document.getElementById('dynamicPortalCredits').innerHTML = creditCards.map(c => {
       const left = getAvailCredits(c.id);
@@ -911,47 +914,78 @@ f
         <select id="pcred_${c.id}" data-portal-cred-sel="${c.id}">${opts}</select>`;
     }).join('');
 
-    const protectedCard = activeCards.find(c => c.portal && c.portal.protectDirectFlight === type);
+    const uaCard = activeCards.find(c => c.id === 'ua');
     document.getElementById('checkBag').checked = state.checkBag;
-    document.getElementById('bagRow').style.display = protectedCard ? 'flex' : 'none';
+    document.getElementById('bagRow').style.display = (kind === 'flight' && uaCard) ? 'flex' : 'none';
 
     const out = document.getElementById('credit-out');
-    if (protectedCard) {
-      out.className = `result-box ${protectedCard.cls}`;
-      out.innerHTML = `<div class="res-badge">Protect Your Airline Perks</div>
-        <div class="res-title">Book Direct on ${protectedCard.name}</div>
-        <div class="res-stats">${state.checkBag ? 'Save ~$80-$100 in Bag Fees + ' : ''}Earn ~${Math.round(cost * 7).toLocaleString()} ${protectedCard.unit}</div>
-        <div class="res-note"><strong>Avoid using bank portals here:</strong> portal bookings strip free checked bags and complicate rebooking during weather delays.</div>`;
-      return;
-    }
 
+    // Evaluate every active card's best booking channel (Portal vs. Direct)
     const options = activeCards.map(c => {
       const p = c.portal || {};
+      const hasRealPortal = !!(p.portalName && p.portalName !== 'Direct with Airline');
       const left = getAvailCredits(c.id);
-      const canUseCredit = p.creditAmount && left > 0 && p.creditAppliesTo && p.creditAppliesTo.includes(type) && cost >= Math.min(50, p.creditAmount);
+
+      const creditKindMatch = (kind === 'hotel' && p.creditAppliesTo && p.creditAppliesTo.includes('resort'))
+        || (kind === 'flight' && p.creditAppliesTo && p.creditAppliesTo.includes('legacy_flight'));
+      const canUseCredit = hasRealPortal && p.creditAmount && left > 0 && creditKindMatch && cost >= Math.min(50, p.creditAmount);
+
       const creditUsed = canUseCredit ? Math.min(cost, p.creditAmount) : 0;
       const netSpend = Math.max(0, cost - creditUsed);
 
-      const mult = type === 'resort' ? (p.hotelMult || c.rates.default) : (p.flightMult || c.rates.default);
-      const ptsEarned = Math.round(netSpend * mult);
-      const totalScore = creditUsed + (netSpend * mult * c.cpp) + (p.preferDirectFlight && type !== 'resort' ? 1 : 0);
+      let usePortal = hasRealPortal && !p.preferDirectFlight;
+      if (kind === 'flight' && p.preferDirectFlight) usePortal = false;
 
-      const usePortal = (type === 'resort' && p.hotelMult > c.rates.default) || (type !== 'resort' && p.flightMult > c.rates.default && !p.preferDirectFlight);
-      const channel = usePortal ? `Book via ${p.portalName || 'Bank Portal'} (${c.name})` : `Book Direct (${c.name})`;
-      const note = canUseCredit ? p.creditNote : (type === 'resort' ? (p.hotelNote || c.notes.default) : (p.flightNote || c.notes.default));
+      let mult = c.rates.default;
+      if (usePortal) {
+        mult = kind === 'flight' ? (p.flightMult || c.rates.default) : (p.hotelMult || c.rates.default);
+      } else {
+        if (kind === 'hotel') mult = c.rates.hotel_direct || c.rates.default;
+        else if (kind === 'flight') mult = c.rates.flight_other_direct || (c.id === 'ua' ? 7 : c.rates.default);
+        else if (kind === 'rental') mult = c.rates.rental_direct || c.rates.default;
+      }
 
-      return { card: c, creditUsed, netSpend, mult, ptsEarned, totalScore, channel, note };
-    }).sort((a, b) => b.totalScore - a.totalScore);
+      const bagSavings = (kind === 'flight' && c.id === 'ua' && state.checkBag) ? 80 : 0;
+      const bagScoreBoost = (kind === 'flight' && c.id === 'ua') ? (state.checkBag ? 80 : 25) : 0;
 
-    const top = options[0];
-    out.className = `result-box ${top.card.cls}`;
-    out.innerHTML = `
-      <div class="res-badge">${top.creditUsed > 0 ? `Priority: $${top.creditUsed} Portal Credit` : `${top.mult}x Best Return`}</div>
-      <div class="res-title">${top.channel}</div>
-      <div class="res-stats">${top.creditUsed > 0 ? `$${top.creditUsed} Credit Used + ` : ''}${top.ptsEarned.toLocaleString()} ${top.card.unit} (${top.mult}x on $${top.netSpend.toLocaleString()})</div>
-      <div class="res-note">${top.note}</div>
-    `;
+      const isCashBack = c.unit === 'Cash Back';
+      const earnDisplay = isCashBack
+        ? `${fmtMoney(netSpend * mult * 0.01)} Cash Back (${mult}% on $${netSpend.toLocaleString()})`
+        : `${Math.round(netSpend * mult).toLocaleString()} ${c.unit} (${mult}x on $${netSpend.toLocaleString()})${bagSavings ? ` + ~$${bagSavings} Bag Savings` : ''}`;
+
+      const finalScore = creditUsed + (netSpend * mult * c.cpp) + bagScoreBoost;
+      const title = usePortal ? `Book via ${p.portalName} (${c.name})` : `Book Direct (${c.name})`;
+
+      let note = canUseCredit ? p.creditNote
+        : usePortal ? (kind === 'flight' ? (p.flightNote || c.notes.default) : (p.hotelNote || c.notes.default))
+        : (kind === 'hotel' ? (c.notes.hotel_direct || c.notes.default)
+          : kind === 'rental' ? (c.notes.rental || c.notes.default)
+          : (c.notes.flight_other_direct || c.notes.default));
+
+      if (kind === 'flight' && uaCard) {
+        if (usePortal) {
+          note += ` <strong>United Flyers:</strong> Book direct on United Explorer instead if flying United to keep your free checked bag (~$80–$100) &amp; Group 2 boarding.`;
+        } else if (c.id === 'ua') {
+          note = `Best for United flights: 2x card + ~5x member miles (~7x total), free checked bag${state.checkBag ? ' (saves ~$80–$100)' : ''}, and Group 2 boarding.`;
+        }
+      }
+
+      return { card: c, creditUsed, mult, earnDisplay, finalScore, title, note };
+    }).sort((a, b) => b.finalScore - a.finalScore);
+
+    const ranks = ['#1 Top Pick', '#2 Runner-Up', '#3 Third'];
+    out.innerHTML = options.map((item, i) => `
+      ${i === 1 ? '<div class="divider-label">Full Wallet Comparison</div>' : ''}
+      <div class="result-box ${item.card.cls} ${i ? 'rank-' + Math.min(3, i + 1) : ''}">
+        <span class="res-badge rank-tag-${Math.min(3, i + 1)}">${ranks[i] || '#' + (i + 1)}</span>
+        <span class="res-badge">${item.creditUsed > 0 ? `Credit Triggered: $${item.creditUsed}` : `${item.mult}x Return`}</span>
+        <div class="res-title">${item.title}</div>
+        <div class="res-stats">${item.creditUsed > 0 ? `$${item.creditUsed} Credit Used + ` : ''}${item.earnDisplay}</div>
+        <div class="res-note">${item.note}</div>
+      </div>
+    `).join('');
   }
+
   
   // =========================================================================
   // 6. TAB 3 ("3. REDEEM") — DYNAMIC POINT PROGRAM RANKER
