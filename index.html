@@ -1088,15 +1088,25 @@ f
       return { prog: p, bal, cpp, estVal: bal * cpp };
     }).sort((a, b) => b.cpp - a.cpp);
 
-    const qCash = parseFloat(document.getElementById('quoteCash').value) || 0;
+        const qCash = parseFloat(document.getElementById('quoteCash').value) || 0;
     const qPts = parseFloat(document.getElementById('quotePts').value) || 0;
-    let dealHtml = '';
 
+    const ranked = activeProgs.map(p => {
+      const bal = state.balances[p.id] !== undefined ? state.balances[p.id] : 50000;
+      const cpp = p.rates[goal];
+      const hasPoints = bal > 0;
+      return { prog: p, bal, cpp, estVal: bal * cpp, hasPoints };
+    }).sort((a, b) => {
+      if (a.hasPoints !== b.hasPoints) return b.hasPoints - a.hasPoints;
+      return b.cpp - a.cpp;
+    });
+
+    let dealHtml = '';
     if (qCash > 0 && qPts > 0) {
-      const actualCpp = (qCash / qPts) * 100; // in cents per point
+      const actualCpp = (qCash / qPts) * 100;
       const topProg = ranked[0].prog;
       const targetCpp = topProg.rates[goal] * 100;
-      const isGoodDeal = actualCpp >= targetCpp * 0.9; // within 90% of target benchmark
+      const isGoodDeal = actualCpp >= targetCpp * 0.9;
 
       dealHtml = `
         <div class="result-box ${isGoodDeal ? '' : 'discover'}" style="margin-bottom:12px;">
@@ -1109,10 +1119,11 @@ f
         </div>
       `;
     }
-      out.innerHTML = dealHtml + ranked.map((item, i) => `
+
+    out.innerHTML = dealHtml + ranked.map((item, i) => `
       ${i === 1 ? '<div class="divider-label">Other Active Point Balances</div>' : ''}
       <div class="result-box ${item.prog.cls} ${i ? 'rank-' + Math.min(3, i + 1) : ''}">
-        <span class="res-badge rank-tag-${Math.min(3, i + 1)}">${i === 0 ? '#1 Burn First' : '#' + (i + 1) + ' Alternative'}</span>
+        <span class="res-badge rank-tag-${Math.min(3, i + 1)}">${!item.hasPoints ? '0 Balance' : (i === 0 ? '#1 Burn First' : '#' + (i + 1) + ' Alternative')}</span>
         <span class="res-badge">~${(item.cpp * 100).toFixed(1)}¢ / pt est.</span>
         <div class="res-title">${item.prog.name} (${item.bal.toLocaleString()} pts)</div>
         <div class="res-stats">Est. Redemption Value: ~$${Math.round(item.estVal).toLocaleString()}</div>
@@ -1284,12 +1295,15 @@ f
     renderTab1();
   });
 
-  document.getElementById('logDiscBtn').addEventListener('click', () => {
-    const amt = Math.max(0, parseFloat(amtInput.value) || 0);
-    state.discUsed = Math.min(1500, +(state.discUsed + amt).toFixed(2));
-    discUsedInput.value = state.discUsed;
-    saveState(`Logged $${amt.toFixed(2)} to Discover Qtr`);
-    renderTab1();
+   document.getElementById('activeBalancesBox').addEventListener('input', e => {
+    const pid = e.target && e.target.getAttribute('data-prog-bal');
+    if (!pid) return;
+    const pos = e.target.selectionStart;
+    state.balances[pid] = Math.max(0, parseFloat(e.target.value) || 0);
+    saveState();
+    renderTab3();
+    const el = document.getElementById('bal_' + pid);
+    if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (err) {} }
   });
 
   document.getElementById('resetDiscBtn').addEventListener('click', () => {
