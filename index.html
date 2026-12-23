@@ -327,6 +327,17 @@
         <option value="cash">Cash Back / Statement Credit</option>
       </select>
 
+      <div class="row-2">
+        <div>
+          <label for="quoteCash">Cash Price (Optional $)</label>
+          <input type="number" id="quoteCash" placeholder="e.g. 420" min="0" step="any" inputmode="decimal" />
+        </div>
+        <div>
+          <label for="quotePts">Points Quoted</label>
+          <input type="number" id="quotePts" placeholder="e.g. 25000" min="0" step="500" inputmode="numeric" />
+        </div>
+      </div>
+
       <div id="activeBalancesBox" style="margin-top:8px;"></div>
       <div id="value-out"></div>
       <div class="saved-toast" id="toast-3"></div>
@@ -1077,7 +1088,28 @@ f
       return { prog: p, bal, cpp, estVal: bal * cpp };
     }).sort((a, b) => b.cpp - a.cpp);
 
-    out.innerHTML = ranked.map((item, i) => `
+    const qCash = parseFloat(document.getElementById('quoteCash').value) || 0;
+    const qPts = parseFloat(document.getElementById('quotePts').value) || 0;
+    let dealHtml = '';
+
+    if (qCash > 0 && qPts > 0) {
+      const actualCpp = (qCash / qPts) * 100; // in cents per point
+      const topProg = ranked[0].prog;
+      const targetCpp = topProg.rates[goal] * 100;
+      const isGoodDeal = actualCpp >= targetCpp * 0.9; // within 90% of target benchmark
+
+      dealHtml = `
+        <div class="result-box ${isGoodDeal ? '' : 'discover'}" style="margin-bottom:12px;">
+          <span class="res-badge ${isGoodDeal ? 'rank-tag-1' : ''}">${isGoodDeal ? '✓ Great Deal — Redeem Points' : '⚠️ Poor Value — Pay Cash'}</span>
+          <span class="res-badge">${actualCpp.toFixed(2)}¢ / pt</span>
+          <div class="res-title">${isGoodDeal ? `Redeem ${qPts.toLocaleString()} Points Instead of Paying ${fmtMoney(qCash)}` : `Pay ${fmtMoney(qCash)} Cash & Save Your Points`}</div>
+          <div class="res-note">${isGoodDeal
+            ? `Getting <strong>${actualCpp.toFixed(2)}¢/pt</strong> beats your ${topProg.name} benchmark (~${targetCpp.toFixed(1)}¢/pt) for this trip.`
+            : `Only getting <strong>${actualCpp.toFixed(2)}¢/pt</strong> (below your ~${targetCpp.toFixed(1)}¢/pt benchmark). Pay cash on your top Tab 2 card and save your points for a higher-value redemption!`}</div>
+        </div>
+      `;
+    }
+      out.innerHTML = dealHtml + ranked.map((item, i) => `
       ${i === 1 ? '<div class="divider-label">Other Active Point Balances</div>' : ''}
       <div class="result-box ${item.prog.cls} ${i ? 'rank-' + Math.min(3, i + 1) : ''}">
         <span class="res-badge rank-tag-${Math.min(3, i + 1)}">${i === 0 ? '#1 Burn First' : '#' + (i + 1) + ' Alternative'}</span>
