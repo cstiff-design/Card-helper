@@ -1068,18 +1068,23 @@ f
     const out = document.getElementById('value-out');
 
     if (activeProgs.length === 0) {
+      balBox.dataset.progs = '';
       balBox.innerHTML = '';
       out.innerHTML = `<div class="result-box discover"><div class="res-title">Cash-Back Only Wallet</div><div class="res-note">Your checked cards earn direct cash back (1%–5%) rather than travel points — redeem straight to your statement anytime!</div></div>`;
       return;
     }
 
-    balBox.innerHTML = `<div class="row-2">${activeProgs.map(p => {
-      const bal = state.balances[p.id] !== undefined ? state.balances[p.id] : 50000;
-      return `<div>
-        <label for="bal_${p.id}" style="margin:6px 0 4px;font-size:0.78rem;">${p.name.replace(' Miles', '').replace(' Points', '')} Balance</label>
-        <input type="number" id="bal_${p.id}" data-prog-bal="${p.id}" value="${bal}" min="0" step="500" inputmode="numeric" style="padding:8px;font-size:0.92rem;" />
-      </div>`;
-    }).join('')}</div>`;
+    const progKey = activeProgs.map(p => p.id).join(',');
+    if (balBox.dataset.progs !== progKey) {
+      balBox.dataset.progs = progKey;
+      balBox.innerHTML = `<div class="row-2">${activeProgs.map(p => {
+        const bal = state.balances[p.id] !== undefined ? state.balances[p.id] : 50000;
+        return `<div>
+          <label for="bal_${p.id}" style="margin:6px 0 4px;font-size:0.78rem;">${p.name.replace(' Miles', '').replace(' Points', '')} Balance</label>
+          <input type="number" id="bal_${p.id}" data-prog-bal="${p.id}" value="${bal}" min="0" step="500" inputmode="numeric" style="padding:8px;font-size:0.92rem;" />
+        </div>`;
+      }).join('')}</div>`;
+    }
 
     const qCash = parseFloat(document.getElementById('quoteCash').value) || 0;
     const qPts = parseFloat(document.getElementById('quotePts').value) || 0;
@@ -1288,15 +1293,12 @@ f
     renderTab1();
   });
 
-   document.getElementById('activeBalancesBox').addEventListener('input', e => {
+     document.getElementById('activeBalancesBox').addEventListener('input', e => {
     const pid = e.target && e.target.getAttribute('data-prog-bal');
     if (!pid) return;
-    const pos = e.target.selectionStart;
     state.balances[pid] = Math.max(0, parseFloat(e.target.value) || 0);
     saveState();
     renderTab3();
-    const el = document.getElementById('bal_' + pid);
-    if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (err) {} }
   });
 
   document.getElementById('resetDiscBtn').addEventListener('click', () => {
