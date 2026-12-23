@@ -958,7 +958,9 @@ f
         : `${Math.round(netSpend * mult).toLocaleString()} ${c.unit} (${mult}x on $${netSpend.toLocaleString()})${bagSavings ? ` + ~$${bagSavings} Bag Savings` : ''}`;
 
       const finalScore = creditUsed + (netSpend * mult * c.cpp) + bagScoreBoost;
-      const title = usePortal ? `Book via ${p.portalName} (${c.name})` : `Book Direct (${c.name})`;
+      const title = usePortal ? `Book via ${p.portalName} (${c.name})`
+        : (c.id === 'ua' && kind === 'flight') ? `Book Direct on United.com (${c.name})`
+        : `Direct / Non-Portal (${c.name})`;
 
       let note = canUseCredit ? p.creditNote
         : usePortal ? (kind === 'flight' ? (p.flightNote || c.notes.default) : (p.hotelNote || c.notes.default))
