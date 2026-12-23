@@ -406,7 +406,7 @@
         • <strong>$20,000/yr spend:</strong> Unlocks a 10,000-mile award flight discount.<br/>
         <em>Rule of thumb:</em> Only chase these if you are already close via United flights—otherwise Venture X 2x flexible miles beats 1x–2x United miles.
       </div>
-
+f
       <div class="tip-card">
         <strong>Offline Backup (Android Chrome):</strong><br/>
         Your settings save automatically in Chrome. Copy a backup code below if you ever clear browser data or move this file to another device.
@@ -420,13 +420,16 @@
   </div>
 <script>
 (function() {
-  const STORE_KEY = 'smartSwipeWallet_v1';
+  const STORE_KEY = 'smartSwipeCatalog_v1';
 
-  // 1. MASTER CARD CATALOG — Add or edit cards right here!
+  // =========================================================================
+  // 1. MASTER CARD CATALOG (SINGLE SOURCE OF TRUTH FOR ALL 5 TABS)
+  // To add a new card later, simply copy one block below and paste it here!
+  // =========================================================================
   const CARD_CATALOG = [
     {
       id: 'vx', name: 'Capital One Venture X', cls: '', pill: 'p-vx',
-      unit: 'Venture Miles', cpp: 0.01, defaultOn: true,
+      progId: 'vx', unit: 'Venture Miles', cpp: 0.01, defaultOn: true, hasAnniv: true,
       rates: { default: 2, flight_c1_portal: 5, hotel_c1_portal: 10, rental: 10 },
       notes: {
         default: 'Flat 2x flexible miles everywhere.',
@@ -434,11 +437,25 @@
         flight_c1_portal: '5x in Capital One Travel + 24-hr price-match protection.',
         hotel_c1_portal: '10x in Capital One Travel (#1 place to use $300 credit).',
         rental: '10x in portal (or 2x direct) + primary rental collision coverage.'
-      }
+      },
+      portal: {
+        portalName: 'Capital One Travel', hotelMult: 10, flightMult: 5,
+        creditAmount: 300, creditCount: 1, creditAppliesTo: ['resort', 'legacy_flight'],
+        creditLabel: 'I still have my $300 Venture X portal credit unused',
+        creditNote: 'Burn your $300 Venture X credit first—zero airline perks lost and 10x flexible miles above $300.',
+        hotelNote: '10x miles in Capital One Travel beats 5x portals (or book direct at 2x to keep hotel elite nights).',
+        flightNote: 'Includes 24-hr price-match protection and automatic price-drop coverage.'
+      },
+      perks: [
+        { type: 'credit', index: 1, label: 'Anniversary: $300 Travel Credit (Capital One Travel)' },
+        { type: 'info', label: 'Anniversary (Auto): 10,000 Anniversary Miles auto-deposit after renewal.' },
+        { type: 'info', label: 'Every 4 Years: Global Entry / TSA PreCheck / NEXUS credit (up to $120).' },
+        { type: 'info', label: 'Ongoing: Unlimited Capital One Lounge & Priority Pass access.' }
+      ]
     },
     {
       id: 'ua', name: 'United Explorer Card', cls: 'united', pill: 'p-ua',
-      unit: 'United Miles', cpp: 0.012, defaultOn: true,
+      progId: 'ua', unit: 'United Miles', cpp: 0.012, defaultOn: true, hasAnniv: true,
       rates: { default: 1, dining: 2, hotel_direct: 2, flight_united_direct: 7, hotel_united_portal: 5 },
       notes: {
         default: '1x miles on non-bonus everyday spend.',
@@ -446,91 +463,170 @@
         hotel_direct: '2x miles on direct hotel stays.',
         flight_united_direct: '~7x total miles (2x card + 5x member) + free checked bag & Group 2 boarding.',
         hotel_united_portal: '5x on prepaid United Hotels (use two $50 annual credits here).'
-      }
+      },
+      portal: {
+        portalName: 'United Hotels (Prepaid)', hotelMult: 5, flightMult: 1,
+        creditAmount: 50, creditCount: 2, creditAppliesTo: ['resort'],
+        creditLabel: 'United Explorer $50 Hotel Credits Left',
+        creditNote: 'Select "Pay Now" to trigger $50 back + 5x miles on the remaining balance (forfeits hotel elite nights).',
+        protectDirectFlight: 'united_flight'
+      },
+      perks: [
+        { type: 'credit', index: 1, label: 'Anniversary: $50 Hotel Credit #1 (Prepaid United Hotels)' },
+        { type: 'credit', index: 2, label: 'Anniversary: $50 Hotel Credit #2 (Prepaid United Hotels)' },
+        { type: 'toggle', key: 'ua_club1', defaultAvail: true, label: 'Anniversary: United Club One-Time Pass #1 (United app Wallet)' },
+        { type: 'toggle', key: 'ua_club2', defaultAvail: true, label: 'Anniversary: United Club One-Time Pass #2 (United app Wallet)' },
+        { type: 'info', label: 'Calendar Year: $10k spend → $100 TravelBank; $20k spend → 10k-mile award discount.' },
+        { type: 'info', label: 'Every 4 Years: Global Entry / TSA PreCheck / NEXUS credit (up to $120).' }
+      ]
     },
     {
       id: 'dc', name: 'Discover it Cash Back', cls: 'discover', pill: 'p-dc',
-      unit: 'Cash Back', cpp: 0.01, defaultOn: true, rotating: true,
+      progId: null, unit: 'Cash Back', cpp: 0.01, defaultOn: true, rotating: true,
       rates: { default: 1 },
-      notes: { default: '1% cash back outside active 5% quarterly categories.' }
+      notes: { default: '1% cash back outside active 5% quarterly categories.' },
+      perks: [
+        { type: 'quarters', prefix: 'dc', label: 'Quarterly 5% Activation ($1,500/qtr cap):' },
+        { type: 'info', label: 'Ongoing: Redeem cash back for Discounted Gift Cards (5%–20% bonus).' },
+        { type: 'info', label: 'Ongoing: Capital One Café Discount (50% off handcrafted drinks).' }
+      ]
     },
     {
       id: 'csp', name: 'Chase Sapphire Preferred', cls: '', pill: 'p-vx',
-      unit: 'Chase Points', cpp: 0.0125, defaultOn: false,
+      progId: 'chase', unit: 'Chase Points', cpp: 0.0125, defaultOn: false, hasAnniv: true,
       rates: { default: 1, dining: 3, bills_streaming_transit: 2, flight_other_direct: 2, hotel_direct: 2, rental: 2 },
       notes: {
         default: '1x points on general spend.',
         dining: '3x Ultimate Rewards points on dining.',
         rental: '2x travel + primary auto rental collision coverage.'
-      }
+      },
+      portal: {
+        portalName: 'Chase Travel', hotelMult: 5, flightMult: 5,
+        creditAmount: 50, creditCount: 1, creditAppliesTo: ['resort'],
+        creditLabel: 'I still have my $50 Chase Sapphire Preferred hotel credit unused',
+        creditNote: 'Triggers your $50 annual Chase Travel hotel credit + 5x Ultimate Rewards points on the remaining balance.',
+        hotelNote: 'Earns 5x Ultimate Rewards points in Chase Travel (or book direct at 2x to keep hotel elite nights).',
+        flightNote: '5x points via Chase Travel (or book direct at 2x for easier airline schedule changes).'
+      },
+      perks: [
+        { type: 'credit', index: 1, label: 'Anniversary: $50 Chase Travel Hotel Credit' },
+        { type: 'info', label: 'Anniversary (Auto): 10% anniversary points boost based on prior year spend.' },
+        { type: 'info', label: 'Monthly: $10 non-restaurant DoorDash promo credit.' }
+      ]
     },
     {
       id: 'cff', name: 'Chase Freedom Flex', cls: '', pill: 'p-vx',
-      unit: 'Chase Points', cpp: 0.0125, defaultOn: false,
+      progId: 'chase', unit: 'Chase Points', cpp: 0.0125, defaultOn: false,
       rates: { default: 1, dining: 3, drugstores: 3 },
       notes: {
         default: '1x base (check quarterly 5% Chase calendar!).',
         dining: '3x Ultimate Rewards points on dining.',
         drugstores: '3x Ultimate Rewards points at drugstores.'
-      }
+      },
+      portal: {
+        portalName: 'Chase Travel', hotelMult: 5, flightMult: 5,
+        hotelNote: 'Earns 5x Ultimate Rewards points on hotels booked through Chase Travel.',
+        flightNote: 'Earns 5x Ultimate Rewards points on flights booked through Chase Travel.'
+      },
+      perks: [
+        { type: 'quarters', prefix: 'cff', label: 'Quarterly 5% Activation ($1,500/qtr cap):' },
+        { type: 'info', label: 'Ongoing: Cell phone protection (up to $800/claim when paying bill with card).' }
+      ]
     },
     {
       id: 'cfu', name: 'Chase Freedom Unlimited', cls: '', pill: 'p-vx',
-      unit: 'Chase Points', cpp: 0.0125, defaultOn: false,
+      progId: 'chase', unit: 'Chase Points', cpp: 0.0125, defaultOn: false,
       rates: { default: 1.5, dining: 3, drugstores: 3 },
       notes: {
         default: '1.5x catch-all points on everyday spend.',
         dining: '3x points on dining.',
         drugstores: '3x points at drugstores.'
+      },
+      portal: {
+        portalName: 'Chase Travel', hotelMult: 5, flightMult: 5,
+        hotelNote: 'Earns 5x Ultimate Rewards points on hotels booked through Chase Travel.',
+        flightNote: 'Earns 5x Ultimate Rewards points on flights booked through Chase Travel.'
       }
     },
     {
       id: 'amex_gold', name: 'Amex Gold Card', cls: 'discover', pill: 'p-dc',
-      unit: 'Amex Points', cpp: 0.012, defaultOn: false,
+      progId: 'amex', unit: 'Amex Points', cpp: 0.012, defaultOn: false,
       rates: { default: 1, groceries: 4, dining: 4, flight_united_direct: 3, flight_other_direct: 3 },
       notes: {
         default: '1x Membership Rewards points on general spend.',
         groceries: '4x points at U.S. supermarkets (up to $25k/yr).',
         dining: '4x points at restaurants worldwide (up to $50k/yr).'
-      }
+      },
+      portal: {
+        portalName: 'Direct with Airline', hotelMult: 2, flightMult: 3, preferDirectFlight: true,
+        flightNote: 'Amex Gold earns 3x directly with airlines—giving you full direct-booking flexibility without a portal.'
+      },
+      perks: [
+        { type: 'toggle', key: 'amex_uber', defaultAvail: true, label: 'Monthly: $10 Uber Cash (auto-loads to Uber wallet)' },
+        { type: 'toggle', key: 'amex_dining', defaultAvail: true, label: 'Monthly: $10 Dining Credit (Grubhub, Cheesecake Factory, Five Guys, etc.)' },
+        { type: 'toggle', key: 'amex_dunkin', defaultAvail: true, label: 'Monthly: $7 Dunkin’ Credit' },
+        { type: 'toggle', key: 'amex_resy', defaultAvail: true, label: 'Semi-Annual: $50 Resy Credit (Jan–Jun / Jul–Dec)' }
+      ]
     },
     {
       id: 'savor', name: 'Capital One Savor', cls: 'discover', pill: 'p-dc',
-      unit: 'Cash Back', cpp: 0.01, defaultOn: false,
+      progId: null, unit: 'Cash Back', cpp: 0.01, defaultOn: false,
       rates: { default: 1, dining: 3, groceries: 3, ent_fitness: 3, bills_streaming_transit: 3 },
       notes: {
         default: '1% cash back on general purchases.',
         dining: '3% cash back on dining.',
         groceries: '3% cash back at grocery stores.',
         ent_fitness: '3% cash back on entertainment & streaming.'
+      },
+      portal: {
+        portalName: 'Capital One Travel', hotelMult: 5, flightMult: 1,
+        hotelNote: 'Savor earns 5% cash back on hotels and rental cars booked through Capital One Travel.'
       }
     },
     {
       id: 'citi_dc', name: 'Citi Double Cash', cls: '', pill: 'p-vx',
-      unit: 'ThankYou Points', cpp: 0.01, defaultOn: false,
+      progId: 'citi', unit: 'ThankYou Points', cpp: 0.01, defaultOn: false,
       rates: { default: 2 },
-      notes: { default: 'Flat 2% back (1% when you buy + 1% as you pay).' }
+      notes: { default: 'Flat 2% back (1% when you buy + 1% as you pay).' },
+      portal: {
+        portalName: 'Citi Travel', hotelMult: 5, flightMult: 1,
+        hotelNote: 'Earns 5x total ThankYou Points on hotels and rental cars booked through Citi Travel.'
+      }
     },
     {
       id: 'citi_cc', name: 'Citi Custom Cash', cls: '', pill: 'p-vx',
-      unit: 'ThankYou Points', cpp: 0.01, defaultOn: false,
+      progId: 'citi', unit: 'ThankYou Points', cpp: 0.01, defaultOn: false,
       rates: { default: 1 },
-      notes: { default: 'Earns 5% on your top eligible spend category each billing cycle (up to $500/mo).' }
+      notes: { default: 'Earns 5% on your top eligible spend category each billing cycle (up to $500/mo).' },
+      portal: {
+        portalName: 'Citi Travel', hotelMult: 5, flightMult: 1,
+        hotelNote: 'Earns 5x total ThankYou Points on hotels and rental cars booked through Citi Travel.'
+      }
     }
   ];
 
-  // 2. UNIFIED STATE STORE (Single source of truth for all tabs)
+  // =========================================================================
+  // 2. UNIFIED STATE STORE
+  // =========================================================================
+  const defaultCredits = {};
+  const defaultToggles = {};
+  CARD_CATALOG.forEach(c => {
+    if (c.portal && c.portal.creditCount) defaultCredits[c.id] = Array(c.portal.creditCount).fill(true);
+    (c.perks || []).forEach(p => {
+      if (p.type === 'toggle') defaultToggles[p.key] = !!p.defaultAvail;
+      if (p.type === 'quarters') ['q1', 'q2', 'q3', 'q4'].forEach(q => { defaultToggles[p.prefix + '_' + q] = false; });
+    });
+  });
+
   const defaultState = {
     wallet: CARD_CATALOG.filter(c => c.defaultOn).map(c => c.id),
     discNote: 'Q1 2027: Grocery Stores, Home Improvement & Dept. Stores',
     discUsed: 0,
-    vxCreditAvail: true,
-    uaHotelCredits: 2,
     checkBag: true,
-    perks: { dc_q1: false, dc_q2: false, dc_q3: false, dc_q4: false, ua_h1: true, ua_h2: true, ua_club1: true, ua_club2: true },
-    dates: { vxAnniv: '', uaAnniv: '' },
-    prog: 'vx',
-    balances: { vx: 75000, ua: 50000 }
+    credits: defaultCredits,
+    toggles: defaultToggles,
+    dates: {},
+    balances: { vx: 75000, ua: 50000, chase: 50000, amex: 50000, citi: 50000 }
   };
 
   let state = Object.assign({}, defaultState);
@@ -538,8 +634,9 @@
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (saved && typeof saved === 'object') {
       state = Object.assign({}, defaultState, saved);
-      state.perks = Object.assign({}, defaultState.perks, saved.perks || {});
-      state.dates = Object.assign({}, defaultState.dates, saved.dates || {});
+      state.credits = Object.assign({}, defaultCredits, saved.credits || {});
+      state.toggles = Object.assign({}, defaultToggles, saved.toggles || {});
+      state.dates = Object.assign({}, saved.dates || {});
       state.balances = Object.assign({}, defaultState.balances, saved.balances || {});
     }
   } catch (e) {}
@@ -559,7 +656,14 @@
     return '$' + v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
-  // 3. BUILD 5-TAB BAR & TAB 5 ("MY WALLET" + PERKS)
+  function getAvailCredits(cardId) {
+    const arr = state.credits[cardId] || [];
+    return arr.filter(Boolean).length;
+  }
+  
+  // =========================================================================
+  // 3. NAVIGATION & TAB 5 COLLAPSIBLE WALLET DRAWER
+  // =========================================================================
   document.title = 'Smart Swipe & Travel';
   document.querySelector('h1').textContent = 'Smart Swipe & Travel';
 
@@ -581,7 +685,7 @@
           <span><span class="res-badge rank-tag-1">Active Wallet</span> <span id="walletSummaryCount">${state.wallet.length} cards selected</span></span>
           <span style="font-size:0.78rem;color:#475569;">Edit Cards ▾</span>
         </summary>
-        <div class="res-note" style="margin:8px 0;">Only checked cards appear in your Tab 1 recommendations and Cheat Sheet.</div>
+        <div class="res-note" style="margin:8px 0;">Only checked cards appear across all 5 tabs.</div>
         <div id="walletChecklist" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;"></div>
       </details>
       <div id="perksContainer"></div>
@@ -601,17 +705,13 @@
     const id = e.target && e.target.getAttribute('data-card-toggle');
     if (!id) return;
     const checked = Array.from(walletBox.querySelectorAll('input:checked')).map(el => el.getAttribute('data-card-toggle'));
-    if (checked.length === 0) {
-      e.target.checked = true;
-      return;
-    }
+    if (checked.length === 0) { e.target.checked = true; return; }
     state.wallet = checked;
     document.getElementById('walletSummaryCount').textContent = `${checked.length} card${checked.length === 1 ? '' : 's'} selected`;
     saveState('Wallet updated');
     renderAll();
   });
 
-  // Tab navigation
   tabBar.addEventListener('click', e => {
     const btn = e.target.closest('.tab');
     if (!btn) return;
@@ -626,8 +726,10 @@
       b.setAttribute('aria-selected', act ? 'true' : 'false');
     });
   });
-  
-  // 4. TAB 1 ("1. CARD") DYNAMIC ENGINE
+
+  // =========================================================================
+  // 4. TAB 1 ("1. SWIPE") — CHECKOUT CARD RANKER
+  // =========================================================================
   const catSel = document.getElementById('cat');
   const amtInput = document.getElementById('amt');
   const noteInput = document.getElementById('discNoteInput');
@@ -680,7 +782,6 @@
     return words.some(w => lower.includes(w));
   }
 
-  // Inject Live Discover Banner, Mode Switcher, and Quick Amount Presets
   document.querySelector('label[for="cat"]').insertAdjacentHTML('beforebegin', `
     <div id="liveDiscHeader" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:7px 10px;border-radius:8px;font-size:0.8rem;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
       <span><strong>🔥 Discover 5%:</strong> <span id="liveDiscText"></span></span>
@@ -726,13 +827,13 @@
 
     const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id));
     const scored = activeCards.map(card => {
-      let mult = card.rates[cat] !== undefined ? card.rates[cat] : card.rates.default;
+      const mult = card.rates[cat] !== undefined ? card.rates[cat] : card.rates.default;
       let dollarVal = amt * mult * card.cpp;
       let note = card.notes[cat] || card.notes.default;
       let badge = mult > card.rates.default ? `${mult}x Bonus` : 'Base Earn';
       let extraBanner = '';
 
-      if (card.id === 'dc') {
+      if (card.rotating) {
         const remCap = Math.max(0, 1500 - state.discUsed);
         const at5 = active5 ? Math.min(amt, remCap) : 0;
         const at1 = Math.max(0, amt - at5);
@@ -742,22 +843,23 @@
         note = !active5 ? card.notes.default
           : remCap === 0 ? 'Quarterly $1,500 cap maxed out — earns 1%.'
           : `Matches active 5% note ($${(remCap - at5).toFixed(0)} left in $1,500 cap).`;
-        return {
-          card, dollarVal, badge, note, extraBanner,
-          stats: `Earn ${fmtMoney(dollarVal)} Cash Back (${effPct}% effective)`
-        };
+        return { card, dollarVal, badge, note, extraBanner, stats: `Earn ${fmtMoney(dollarVal)} Cash Back (${effPct}% effective)` };
       }
 
-      if (card.id === 'vx' && state.vxCreditAvail && (cat === 'hotel_c1_portal' || cat === 'flight_c1_portal')) {
-        dollarVal += Math.min(amt, 300);
-        extraBanner = `<div class="credit-alert"><span>✓ $300 Venture X Credit Available</span><button type="button" class="btn-credit-used" data-act="use-vx">Mark Used</button></div>`;
+      // Generic Portal Credit check from CARD_CATALOG
+      const p = card.portal;
+      const availCreds = getAvailCredits(card.id);
+      const matchesPortalCat = (cat === 'hotel_c1_portal' && p && p.portalName === 'Capital One Travel')
+        || (cat === 'flight_c1_portal' && p && p.portalName === 'Capital One Travel' && p.creditAppliesTo.includes('legacy_flight'))
+        || (cat === 'hotel_united_portal' && p && p.portalName === 'United Hotels (Prepaid)');
+
+      if (p && p.creditAmount && availCreds > 0 && matchesPortalCat && amt >= Math.min(50, p.creditAmount)) {
+        dollarVal += Math.min(amt, p.creditAmount);
+        extraBanner = `<div class="credit-alert"><span>✓ $${p.creditAmount} Credit Available (${availCreds} left)</span><button type="button" class="btn-credit-used" data-use-cred="${card.id}">Mark Used</button></div>`;
       }
-      if (card.id === 'ua' && state.uaHotelCredits > 0 && cat === 'hotel_united_portal' && amt >= 50) {
-        dollarVal += 50;
-        extraBanner = `<div class="credit-alert"><span>✓ $50 United Hotel Credit (${state.uaHotelCredits} left)</span><button type="button" class="btn-credit-used" data-act="use-ua">Mark $50 Used</button></div>`;
-      }
-      if (card.id === 'ua' && cat === 'flight_united_direct') {
-        dollarVal += 40; // Factor in free checked bag + Group 2 priority value
+
+      if (p && p.protectDirectFlight && cat === 'flight_united_direct') {
+        dollarVal += 40;
       }
 
       const ptsEarned = Math.round(amt * mult);
@@ -780,83 +882,93 @@
     `).join('');
   }
 
-  // 5. TAB 2 ("2. CREDITS")
-  document.getElementById('hasCredit').parentElement.insertAdjacentHTML('afterend', `
-    <label for="uaHotelCredits">United Explorer $50 Hotel Credits Left</label>
-    <select id="uaHotelCredits">
-      <option value="2">2 unused ($100)</option>
-      <option value="1">1 unused ($50)</option>
-      <option value="0">0 unused ($0)</option>
-    </select>
-  `);
+  // =========================================================================
+  // 5. TAB 2 ("2. PORTALS") — 100% DATA-DRIVEN FROM CARD_CATALOG
+  // =========================================================================
+  const staticCreditRow = document.getElementById('hasCredit').parentElement;
+  staticCreditRow.insertAdjacentHTML('beforebegin', '<div id="dynamicPortalCredits"></div>');
+  staticCreditRow.classList.add('hidden');
 
   function renderTab2() {
     const type = document.getElementById('tripType').value;
     const cost = Math.max(0, parseFloat(document.getElementById('tripCost').value) || 0);
-    const hasVx = state.wallet.includes('vx');
-    const hasUa = state.wallet.includes('ua');
+    const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id));
 
-    document.getElementById('hasCredit').checked = state.vxCreditAvail;
-    document.getElementById('hasCredit').parentElement.classList.toggle('hidden', !hasVx);
-    document.getElementById('uaHotelCredits').value = String(state.uaHotelCredits);
-    document.getElementById('uaHotelCredits').classList.toggle('hidden', !hasUa);
-    document.querySelector('label[for="uaHotelCredits"]').classList.toggle('hidden', !hasUa);
+    const creditCards = activeCards.filter(c => c.portal && c.portal.creditAmount);
+    document.getElementById('dynamicPortalCredits').innerHTML = creditCards.map(c => {
+      const left = getAvailCredits(c.id);
+      if (c.portal.creditCount === 1) {
+        return `<label class="check-row">
+          <input type="checkbox" data-portal-cred-chk="${c.id}" ${left > 0 ? 'checked' : ''} />
+          <span>${c.portal.creditLabel}</span>
+        </label>`;
+      }
+      let opts = '';
+      for (let i = c.portal.creditCount; i >= 0; i--) {
+        opts += `<option value="${i}" ${left === i ? 'selected' : ''}>${i} unused ($${i * c.portal.creditAmount})</option>`;
+      }
+      return `<label for="pcred_${c.id}">${c.portal.creditLabel}</label>
+        <select id="pcred_${c.id}" data-portal-cred-sel="${c.id}">${opts}</select>`;
+    }).join('');
+
+    const protectedCard = activeCards.find(c => c.portal && c.portal.protectDirectFlight === type);
     document.getElementById('checkBag').checked = state.checkBag;
-    document.getElementById('bagRow').style.display = (type === 'united_flight' && hasUa) ? 'flex' : 'none';
+    document.getElementById('bagRow').style.display = protectedCard ? 'flex' : 'none';
 
     const out = document.getElementById('credit-out');
-    if (type === 'resort') {
-      if (hasVx && state.vxCreditAvail) {
-        const net = Math.max(0, cost - 300);
-        out.className = 'result-box';
-        out.innerHTML = `<div class="res-badge">#1 Priority: $300 Venture X Credit</div>
-          <div class="res-title">Book via Capital One Travel (Venture X)</div>
-          <div class="res-stats">$300 Credit Used + ${Math.round(net * 10).toLocaleString()} Miles (10x on $${net.toLocaleString()})</div>
-          <div class="res-note">Burn your $300 Venture X credit first—zero airline perks lost and 10x flexible miles on every dollar above $300.</div>`;
-      } else if (hasUa && state.uaHotelCredits > 0 && cost >= 50) {
-        const netUa = cost - 50;
-        out.className = 'result-box united';
-        out.innerHTML = `<div class="res-badge">#2 Priority: $50 United Hotel Credit (${state.uaHotelCredits} Left)</div>
-          <div class="res-title">Book Prepaid via United Hotels (United Explorer)</div>
-          <div class="res-stats">$50 Credit Used + ${Math.round(netUa * 5).toLocaleString()} United Miles (5x on $${netUa.toLocaleString()})</div>
-          <div class="res-note">Select "Pay Now" to trigger $50 back + 5x miles on the remaining balance.</div>`;
-      } else {
-        out.className = 'result-box';
-        out.innerHTML = `<div class="res-badge">No Portal Credits Left</div>
-          <div class="res-title">${hasVx ? 'Book via Capital One Travel (10x Venture X)' : 'Use Top Travel Card from Tab 1'}</div>
-          <div class="res-note">Once portal credits are spent, earn 10x via Capital One Travel or book direct (2x) to keep hotel elite nights.</div>`;
-      }
-    } else if (type === 'legacy_flight') {
-      const useVxCred = hasVx && state.vxCreditAvail;
-      const netF = useVxCred ? Math.max(0, cost - 300) : cost;
-      out.className = 'result-box';
-      out.innerHTML = `<div class="res-badge">${useVxCred ? 'Great Use of $300 Credit' : 'Portal / Direct Flight'}</div>
-        <div class="res-title">${hasVx ? 'Book via Capital One Travel (Venture X)' : 'Book Direct on Top Travel Card'}</div>
-        <div class="res-stats">${useVxCred ? '$300 Credit Used + ' : ''}${Math.round(netF * 5).toLocaleString()} Miles (5x on $${netF.toLocaleString()})</div>
-        <div class="res-note">Clean redemption with 24-hr price-match protection and no United bag perks at risk.</div>`;
-    } else {
-      out.className = 'result-box united';
-      out.innerHTML = `<div class="res-badge">${hasUa ? 'Protect Your United Perks' : 'Direct Airline Booking'}</div>
-        <div class="res-title">${hasUa ? 'Book Direct on United Explorer Card' : 'Book Direct with United'}</div>
-        <div class="res-stats">${hasUa ? `Save ~$80-$100 in Bag Fees + ~${Math.round(cost * 7).toLocaleString()} United Miles` : `~${Math.round(cost * 5).toLocaleString()} MileagePlus Miles`}</div>
-        <div class="res-note"><strong>Avoid using portal credits here:</strong> portal bookings strip free checked bags and complicate rebooking during weather delays.</div>`;
+    if (protectedCard) {
+      out.className = `result-box ${protectedCard.cls}`;
+      out.innerHTML = `<div class="res-badge">Protect Your Airline Perks</div>
+        <div class="res-title">Book Direct on ${protectedCard.name}</div>
+        <div class="res-stats">${state.checkBag ? 'Save ~$80-$100 in Bag Fees + ' : ''}Earn ~${Math.round(cost * 7).toLocaleString()} ${protectedCard.unit}</div>
+        <div class="res-note"><strong>Avoid using bank portals here:</strong> portal bookings strip free checked bags and complicate rebooking during weather delays.</div>`;
+      return;
     }
-  }
 
-  // 6. TAB 3 ("3. REDEEM") — WHICH POINTS TO BURN FIRST?
+    const options = activeCards.map(c => {
+      const p = c.portal || {};
+      const left = getAvailCredits(c.id);
+      const canUseCredit = p.creditAmount && left > 0 && p.creditAppliesTo && p.creditAppliesTo.includes(type) && cost >= Math.min(50, p.creditAmount);
+      const creditUsed = canUseCredit ? Math.min(cost, p.creditAmount) : 0;
+      const netSpend = Math.max(0, cost - creditUsed);
+
+      const mult = type === 'resort' ? (p.hotelMult || c.rates.default) : (p.flightMult || c.rates.default);
+      const ptsEarned = Math.round(netSpend * mult);
+      const totalScore = creditUsed + (netSpend * mult * c.cpp) + (p.preferDirectFlight && type !== 'resort' ? 1 : 0);
+
+      const usePortal = (type === 'resort' && p.hotelMult > c.rates.default) || (type !== 'resort' && p.flightMult > c.rates.default && !p.preferDirectFlight);
+      const channel = usePortal ? `Book via ${p.portalName || 'Bank Portal'} (${c.name})` : `Book Direct (${c.name})`;
+      const note = canUseCredit ? p.creditNote : (type === 'resort' ? (p.hotelNote || c.notes.default) : (p.flightNote || c.notes.default));
+
+      return { card: c, creditUsed, netSpend, mult, ptsEarned, totalScore, channel, note };
+    }).sort((a, b) => b.totalScore - a.totalScore);
+
+    const top = options[0];
+    out.className = `result-box ${top.card.cls}`;
+    out.innerHTML = `
+      <div class="res-badge">${top.creditUsed > 0 ? `Priority: $${top.creditUsed} Portal Credit` : `${top.mult}x Best Return`}</div>
+      <div class="res-title">${top.channel}</div>
+      <div class="res-stats">${top.creditUsed > 0 ? `$${top.creditUsed} Credit Used + ` : ''}${top.ptsEarned.toLocaleString()} ${top.card.unit} (${top.mult}x on $${top.netSpend.toLocaleString()})</div>
+      <div class="res-note">${top.note}</div>
+    `;
+  }
+  
+  // =========================================================================
+  // 6. TAB 3 ("3. REDEEM") — DYNAMIC POINT PROGRAM RANKER
+  // =========================================================================
   const POINT_PROGRAMS = [
     {
-      id: 'vx', name: 'Capital One Venture Miles', cards: ['vx'], cls: '',
+      id: 'vx', name: 'Capital One Venture Miles', cls: '',
       rates: { domestic: 0.017, intl: 0.022, hotel: 0.010, cash: 0.005 },
       tips: {
-        domestic: 'Transfer 1:1 to Air Canada Aeroplan or Turkish Miles&Smiles for United domestic flights (often 7.5k–12.5k each way) or British Airways Avios for AA/Alaska.',
+        domestic: 'Transfer 1:1 to Air Canada Aeroplan or Turkish Miles&Smiles for United domestic flights (7.5k–12.5k each way) or British Airways Avios for AA/Alaska.',
         intl: 'Transfer 1:1 to Flying Blue (Air France/KLM Promo Rewards to Europe from 18.75k) or Aeroplan for Star Alliance business class.',
         hotel: 'Book any hotel on Venture X (earning 2x–10x first), then use Travel Eraser at 1.0¢/mile within 90 days.',
         cash: 'Avoid straight cash back (0.5¢/mile) — use Travel Eraser on any travel purchase for double the value (1.0¢/mile).'
       }
     },
     {
-      id: 'ua', name: 'United MileagePlus Miles', cards: ['ua'], cls: 'united',
+      id: 'ua', name: 'United MileagePlus Miles', cls: 'united',
       rates: { domestic: 0.014, intl: 0.018, hotel: 0.006, cash: 0.005 },
       tips: {
         domestic: 'Book Cardmember XN Saver economy on United.com (extra award seats out of ORD/DEN/IND) — especially strong on close-in high-cash flights.',
@@ -866,7 +978,7 @@
       }
     },
     {
-      id: 'chase', name: 'Chase Ultimate Rewards', cards: ['csp', 'cff', 'cfu'], cls: '',
+      id: 'chase', name: 'Chase Ultimate Rewards', cls: '',
       rates: { domestic: 0.015, intl: 0.021, hotel: 0.020, cash: 0.010 },
       tips: {
         domestic: 'Transfer 1:1 to United, Southwest, or JetBlue (or book via Chase Travel at 1.25¢/pt if holding Sapphire Preferred).',
@@ -876,7 +988,7 @@
       }
     },
     {
-      id: 'amex', name: 'Amex Membership Rewards', cards: ['amex_gold'], cls: 'discover',
+      id: 'amex', name: 'Amex Membership Rewards', cls: 'discover',
       rates: { domestic: 0.014, intl: 0.023, hotel: 0.008, cash: 0.006 },
       tips: {
         domestic: 'Transfer 1:1 to Delta SkyMiles or British Airways Avios for short-haul domestic hops.',
@@ -886,7 +998,7 @@
       }
     },
     {
-      id: 'citi', name: 'Citi ThankYou Points', cards: ['citi_dc', 'citi_cc'], cls: '',
+      id: 'citi', name: 'Citi ThankYou Points', cls: '',
       rates: { domestic: 0.013, intl: 0.018, hotel: 0.012, cash: 0.010 },
       tips: {
         domestic: 'Transfer to JetBlue, Avianca LifeMiles, or book at 1.0¢/pt in the Citi Travel portal.',
@@ -899,7 +1011,9 @@
 
   function renderTab3() {
     const goal = document.getElementById('redeemGoal').value;
-    const activeProgs = POINT_PROGRAMS.filter(p => p.cards.some(cid => state.wallet.includes(cid)));
+    const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id));
+    const activeProgIds = [...new Set(activeCards.map(c => c.progId).filter(Boolean))];
+    const activeProgs = POINT_PROGRAMS.filter(p => activeProgIds.includes(p.id));
     const balBox = document.getElementById('activeBalancesBox');
     const out = document.getElementById('value-out');
 
@@ -935,6 +1049,9 @@
     `).join('');
   }
 
+  // =========================================================================
+  // 7. TAB 4 ("4. SHEET") & TAB 5 ("5. WALLET" PERKS & COUNTDOWNS)
+  // =========================================================================
   function renderTab4() {
     const tbody = document.querySelector('#view-sheet tbody');
     if (!tbody) return;
@@ -957,16 +1074,15 @@
       let best = activeCards[0];
       let bestScore = -1;
       activeCards.forEach(c => {
-        const mult = c.id === 'dc' && isDisc5Pct(cat) ? 5 : (c.rates[cat] !== undefined ? c.rates[cat] : c.rates.default);
-        const score = mult * c.cpp + (c.id === 'ua' && cat === 'flight_united_direct' ? 0.02 : 0);
+        const mult = c.rotating && isDisc5Pct(cat) ? 5 : (c.rates[cat] !== undefined ? c.rates[cat] : c.rates.default);
+        const score = mult * c.cpp + (c.portal && c.portal.protectDirectFlight && cat === 'flight_united_direct' ? 0.02 : 0);
         if (score > bestScore) { bestScore = score; best = c; }
       });
-      const note = best.id === 'dc' && isDisc5Pct(cat) ? 'Active 5% quarterly category (up to $1,500/qtr)' : (best.notes[cat] || best.notes.default);
+      const note = best.rotating && isDisc5Pct(cat) ? 'Active 5% quarterly category (up to $1,500/qtr)' : (best.notes[cat] || best.notes.default);
       return `<tr><td>${label}</td><td><span class="pill ${best.pill}">${best.name.replace('Capital One ', '').replace(' Card', '').replace(' Cash Back', '')}</span></td><td>${note}</td></tr>`;
     }).join('');
   }
 
-  // 7. TAB 5 PERKS & CREDITS RENDERER (Full Checklists, Countdowns & Ongoing Perks)
   function calcCountdown(mdStr) {
     if (!mdStr || mdStr.indexOf('-') === -1) return null;
     const [mStr, dStr] = mdStr.split('-');
@@ -977,106 +1093,68 @@
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     let next = new Date(today.getFullYear(), m, d);
     if (next <= today) next = new Date(today.getFullYear() + 1, m, d);
-    return {
-      days: Math.round((next - today) / 86400000),
-      label: next.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-    };
+    return { days: Math.round((next - today) / 86400000), label: next.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) };
   }
 
-  function renderAnnivFooter(cardKey, label) {
-    const md = state.dates[cardKey] || '';
+  function renderAnnivFooter(cardId) {
+    const md = state.dates[cardId] || '';
     const [curM, curD] = md ? md.split('-') : ['', ''];
     const info = calcCountdown(md);
     const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    const mOpts = '<option value="">Month</option>' + months.map((m, idx) =>
-      `<option value="${idx + 1}" ${String(idx + 1) === curM ? 'selected' : ''}>${m}</option>`
-    ).join('');
+    const mOpts = '<option value="">Month</option>' + months.map((m, idx) => `<option value="${idx + 1}" ${String(idx + 1) === curM ? 'selected' : ''}>${m}</option>`).join('');
     let dOpts = '<option value="">Day</option>';
-    for (let d = 1; d <= 31; d++) {
-      dOpts += `<option value="${d}" ${String(d) === curD ? 'selected' : ''}>${d}</option>`;
-    }
-    const badgeColor = !info ? 'background:#e2e8f0;color:#334155;'
-      : info.days <= 45 ? 'background:#fef3c7;color:#92400e;'
-      : 'background:#dcfce7;color:#166534;';
-    return `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:0.8rem;">
-        <span style="font-weight:600;color:#475569;">${label}:</span>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span style="font-size:0.72rem;font-weight:700;padding:2px 7px;border-radius:99px;${badgeColor}">${info ? `Resets in ${info.days}d (${info.label})` : 'Set Date'}</span>
-          <select data-anniv-m="${cardKey}" style="width:auto;padding:4px 6px;font-size:0.8rem;">${mOpts}</select>
-          <select data-anniv-d="${cardKey}" style="width:auto;padding:4px 6px;font-size:0.8rem;">${dOpts}</select>
-        </div>
-      </div>`;
-  }
-
-  function pillBtn(attr, isAvail, activeLabel = 'AVAILABLE', usedLabel = 'USED') {
-    const style = isAvail
-      ? 'border:1px solid #86efac;background:#dcfce7;color:#166534;'
-      : 'border:1px solid #cbd5e1;background:#e2e8f0;color:#64748b;';
-    return `<button type="button" ${attr} style="padding:3px 9px;border-radius:99px;font-size:0.72rem;font-weight:800;cursor:pointer;margin-right:6px;${style}">${isAvail ? activeLabel : usedLabel}</button>`;
+    for (let d = 1; d <= 31; d++) dOpts += `<option value="${d}" ${String(d) === curD ? 'selected' : ''}>${d}</option>`;
+    const badgeColor = !info ? 'background:#e2e8f0;color:#334155;' : info.days <= 45 ? 'background:#fef3c7;color:#92400e;' : 'background:#dcfce7;color:#166534;';
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:0.8rem;">
+      <span style="font-weight:600;color:#475569;">Card Anniversary:</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="font-size:0.72rem;font-weight:700;padding:2px 7px;border-radius:99px;${badgeColor}">${info ? `Resets in ${info.days}d (${info.label})` : 'Set Date'}</span>
+        <select data-anniv-m="${cardId}" style="width:auto;padding:4px 6px;font-size:0.8rem;">${mOpts}</select>
+        <select data-anniv-d="${cardId}" style="width:auto;padding:4px 6px;font-size:0.8rem;">${dOpts}</select>
+      </div>
+    </div>`;
   }
 
   function renderTab5Perks() {
-    const box = document.getElementById('perksContainer');
-    let html = '';
+    const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id) && (c.perks || c.hasAnniv));
+    document.getElementById('perksContainer').innerHTML = activeCards.map(card => {
+      const perks = card.perks || [];
+      const interactiveItems = perks.filter(p => p.type !== 'info');
+      const infoItems = perks.filter(p => p.type === 'info');
 
-    if (state.wallet.includes('dc')) {
-      html += `<div class="result-box discover">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span class="pill p-dc">Discover it Cash Back</span>
-          <button type="button" data-reset-dc="1" class="btn-sm btn-reset" style="padding:3px 8px;font-size:0.72rem;">Reset Q1–Q4</button>
-        </div>
-        <div class="res-note" style="margin-bottom:6px;"><strong>Quarterly 5% Activation ($1,500/qtr cap):</strong></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          ${['q1', 'q2', 'q3', 'q4'].map(q => {
-            const on = !!state.perks['dc_' + q];
-            return `<button type="button" data-toggle-perk="dc_${q}" style="padding:4px 10px;border-radius:99px;font-size:0.74rem;font-weight:800;cursor:pointer;border:1px solid ${on ? '#16a34a' : '#fdba74'};background:${on ? '#16a34a' : '#ffedd5'};color:${on ? '#fff' : '#9a3412'};">${q.toUpperCase()}: ${on ? '✓ ACTIVE' : 'ACTIVATE'}</button>`;
-          }).join('')}
-        </div>
-        <div class="res-note">
-          • <strong>Ongoing:</strong> Redeem cash back for Discounted Gift Cards (5%–20% bonus).<br/>
-          • <strong>Ongoing:</strong> Capital One Café Discount (50% off handcrafted drinks).
-        </div>
-      </div>`;
-    }
+      const bodyHtml = interactiveItems.map(p => {
+        if (p.type === 'quarters') {
+          return `<div style="margin-top:6px;">
+            <div class="res-note" style="margin-bottom:6px;"><strong>${p.label}</strong></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${['q1', 'q2', 'q3', 'q4'].map(q => {
+                const k = `${p.prefix}_${q}`;
+                const on = !!state.toggles[k];
+                return `<button type="button" data-toggle-key="${k}" style="padding:4px 10px;border-radius:99px;font-size:0.74rem;font-weight:800;cursor:pointer;border:1px solid ${on ? '#16a34a' : '#fdba74'};background:${on ? '#16a34a' : '#ffedd5'};color:${on ? '#fff' : '#9a3412'};">${q.toUpperCase()}: ${on ? '✓ ACTIVE' : 'ACTIVATE'}</button>`;
+              }).join('')}
+            </div>
+          </div>`;
+        }
+        const isAvail = p.type === 'credit' ? !!(state.credits[card.id] && state.credits[card.id][p.index - 1]) : !!state.toggles[p.key];
+        const attr = p.type === 'credit' ? `data-toggle-cred-card="${card.id}" data-toggle-cred-idx="${p.index - 1}"` : `data-toggle-key="${p.key}"`;
+        const style = isAvail ? 'border:1px solid #86efac;background:#dcfce7;color:#166534;' : 'border:1px solid #cbd5e1;background:#e2e8f0;color:#64748b;';
+        return `<div style="margin-top:8px;font-size:0.86rem;">
+          <button type="button" ${attr} style="padding:3px 9px;border-radius:99px;font-size:0.72rem;font-weight:800;cursor:pointer;margin-right:6px;${style}">${isAvail ? 'AVAILABLE' : 'USED'}</button>
+          <span style="${isAvail ? '' : 'text-decoration:line-through;opacity:0.6;'}">${p.label}</span>
+        </div>`;
+      }).join('');
 
-    if (state.wallet.includes('ua')) {
-      const h1 = !!state.perks.ua_h1;
-      const h2 = !!state.perks.ua_h2;
-      const c1 = !!state.perks.ua_club1;
-      const c2 = !!state.perks.ua_club2;
-      html += `<div class="result-box united">
-        <span class="pill p-ua">United Explorer</span>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;font-size:0.86rem;">
-          <div>${pillBtn('data-toggle-ua="1"', h1)}<span style="${h1 ? '' : 'text-decoration:line-through;opacity:0.6;'}"><strong>Anniversary:</strong> $50 Hotel Credit #1 (Prepaid United Hotels)</span></div>
-          <div>${pillBtn('data-toggle-ua="2"', h2)}<span style="${h2 ? '' : 'text-decoration:line-through;opacity:0.6;'}"><strong>Anniversary:</strong> $50 Hotel Credit #2 (Prepaid United Hotels)</span></div>
-          <div>${pillBtn('data-toggle-perk="ua_club1"', c1)}<span style="${c1 ? '' : 'text-decoration:line-through;opacity:0.6;'}"><strong>Anniversary:</strong> United Club One-Time Pass #1 (United app Wallet)</span></div>
-          <div>${pillBtn('data-toggle-perk="ua_club2"', c2)}<span style="${c2 ? '' : 'text-decoration:line-through;opacity:0.6;'}"><strong>Anniversary:</strong> United Club One-Time Pass #2 (United app Wallet)</span></div>
-        </div>
-        <div class="res-note" style="margin-top:10px;border-top:1px solid #e2e8f0;padding-top:8px;">
-          • <strong>Calendar Year:</strong> $10k spend → $100 TravelBank; $20k spend → 10k-mile award discount.<br/>
-          • <strong>Every 4 Years:</strong> Global Entry / TSA PreCheck / NEXUS credit (up to $120).
-        </div>
-        ${renderAnnivFooter('uaAnniv', 'Card Anniversary')}
-      </div>`;
-    }
+      const infoHtml = infoItems.length ? `<div class="res-note" style="margin-top:10px;border-top:1px solid #e2e8f0;padding-top:8px;">
+        ${infoItems.map(i => `• ${i.label}`).join('<br/>')}
+      </div>` : '';
 
-    if (state.wallet.includes('vx')) {
-      const vxOn = state.vxCreditAvail;
-      html += `<div class="result-box">
-        <span class="pill p-vx">Capital One Venture X</span>
-        <div style="margin-top:8px;font-size:0.86rem;">
-          ${pillBtn('data-toggle-vx="1"', vxOn)}<span style="${vxOn ? '' : 'text-decoration:line-through;opacity:0.6;'}"><strong>Anniversary:</strong> $300 Travel Credit (Capital One Travel)</span>
-        </div>
-        <div class="res-note" style="margin-top:10px;border-top:1px solid #dbeafe;padding-top:8px;">
-          • <strong>Anniversary (Auto):</strong> 10,000 Anniversary Miles auto-deposit after renewal.<br/>
-          • <strong>Every 4 Years:</strong> Global Entry / TSA PreCheck / NEXUS credit (up to $120).<br/>
-          • <strong>Ongoing:</strong> Unlimited Capital One Lounge &amp; Priority Pass access.
-        </div>
-        ${renderAnnivFooter('vxAnniv', 'Card Anniversary')}
+      return `<div class="result-box ${card.cls}">
+        <span class="pill ${card.pill}">${card.name}</span>
+        ${bodyHtml}
+        ${infoHtml}
+        ${card.hasAnniv ? renderAnnivFooter(card.id) : ''}
       </div>`;
-    }
-    box.innerHTML = html;
+    }).join('');
   }
 
   function renderAll() {
@@ -1088,7 +1166,9 @@
     renderTab5Perks();
   }
 
+  // =========================================================================
   // 8. UNIFIED EVENT LISTENERS
+  // =========================================================================
   document.getElementById('modeEverydayBtn').addEventListener('click', () => {
     pickerMode = 'everyday';
     document.getElementById('modeEverydayBtn').style.cssText = 'background:#1e3a8a;color:#fff;text-align:center;';
@@ -1147,76 +1227,59 @@
     renderTab1();
   });
 
-  // Synced Credit Toggles across Tab 1, Tab 2, and Tab 5
+  // Tab 1 "Mark Used" -> consumes first available credit for that card
   document.getElementById('picker-out').addEventListener('click', e => {
-    const act = e.target && e.target.getAttribute('data-act');
-    if (act === 'use-vx') { state.vxCreditAvail = false; saveState('$300 Venture X credit marked used'); renderAll(); }
-    if (act === 'use-ua') {
-      if (state.perks.ua_h1) state.perks.ua_h1 = false;
-      else if (state.perks.ua_h2) state.perks.ua_h2 = false;
-      state.uaHotelCredits = (state.perks.ua_h1 ? 1 : 0) + (state.perks.ua_h2 ? 1 : 0);
-      saveState('$50 United credit marked used');
+    const cid = e.target && e.target.getAttribute('data-use-cred');
+    if (!cid || !state.credits[cid]) return;
+    const idx = state.credits[cid].findIndex(Boolean);
+    if (idx !== -1) {
+      state.credits[cid][idx] = false;
+      saveState('Portal credit marked used');
       renderAll();
     }
-
   });
 
-  document.getElementById('hasCredit').addEventListener('change', e => {
-    state.vxCreditAvail = e.target.checked;
-    saveState();
-    renderAll();
-  });
-
-  document.getElementById('uaHotelCredits').addEventListener('change', e => {
-    const count = parseInt(e.target.value, 10) || 0;
-    state.uaHotelCredits = count;
-    state.perks.ua_h1 = count >= 1;
-    state.perks.ua_h2 = count === 2;
-    saveState();
-    renderAll();
+  // Tab 2 Dynamic Portal Credit Controls -> syncs Tab 1 & Tab 5
+  document.getElementById('dynamicPortalCredits').addEventListener('change', e => {
+    const chkId = e.target.getAttribute('data-portal-cred-chk');
+    if (chkId) { state.credits[chkId] = [e.target.checked]; saveState(); renderAll(); }
+    const selId = e.target.getAttribute('data-portal-cred-sel');
+    if (selId) {
+      const count = parseInt(e.target.value, 10) || 0;
+      const total = state.credits[selId].length;
+      state.credits[selId] = Array.from({ length: total }, (_, i) => i < count);
+      saveState();
+      renderAll();
+    }
   });
 
   document.getElementById('tripType').addEventListener('change', renderTab2);
   document.getElementById('tripCost').addEventListener('input', renderTab2);
   document.getElementById('checkBag').addEventListener('change', e => { state.checkBag = e.target.checked; saveState(); renderTab2(); });
 
+  // Tab 5 Perks, Credits & Anniversary Dates
   document.getElementById('perksContainer').addEventListener('click', e => {
-    const perk = e.target.getAttribute('data-toggle-perk');
-    if (perk) { state.perks[perk] = !state.perks[perk]; saveState('Saved'); renderTab5Perks(); }
-    if (e.target.getAttribute('data-reset-dc')) {
-      ['dc_q1', 'dc_q2', 'dc_q3', 'dc_q4'].forEach(k => { state.perks[k] = false; });
-      saveState('Discover Q1–Q4 reset');
-      renderTab5Perks();
-    }
-    if (e.target.getAttribute('data-toggle-vx')) { state.vxCreditAvail = !state.vxCreditAvail; saveState('Saved'); renderAll(); }
-    const uaIdx = e.target.getAttribute('data-toggle-ua');
-    if (uaIdx) {
-      const key = 'ua_h' + uaIdx;
-      state.perks[key] = !state.perks[key];
-      state.uaHotelCredits = (state.perks.ua_h1 ? 1 : 0) + (state.perks.ua_h2 ? 1 : 0);
+    const tKey = e.target.getAttribute('data-toggle-key');
+    if (tKey) { state.toggles[tKey] = !state.toggles[tKey]; saveState('Saved'); renderTab5Perks(); }
+    const cCard = e.target.getAttribute('data-toggle-cred-card');
+    if (cCard) {
+      const idx = parseInt(e.target.getAttribute('data-toggle-cred-idx'), 10);
+      state.credits[cCard][idx] = !state.credits[cCard][idx];
       saveState('Saved');
       renderAll();
     }
   });
 
-   document.getElementById('perksContainer').addEventListener('change', e => {
-    const mKey = e.target.getAttribute('data-anniv-m');
-    const dKey = e.target.getAttribute('data-anniv-d');
-    const key = mKey || dKey;
-    if (!key) return;
-    const mVal = document.querySelector(`[data-anniv-m="${key}"]`).value;
-    const dVal = document.querySelector(`[data-anniv-d="${key}"]`).value;
-    if (mVal && dVal) {
-      state.dates[key] = `${mVal}-${dVal}`;
-      saveState('Anniversary date saved');
-      renderTab5Perks();
-    } else if (!mVal && !dVal) {
-      state.dates[key] = '';
-      saveState('Anniversary date cleared');
-      renderTab5Perks();
-    }
+  document.getElementById('perksContainer').addEventListener('change', e => {
+    const cid = e.target.getAttribute('data-anniv-m') || e.target.getAttribute('data-anniv-d');
+    if (!cid) return;
+    const mVal = document.querySelector(`[data-anniv-m="${cid}"]`).value;
+    const dVal = document.querySelector(`[data-anniv-d="${cid}"]`).value;
+    if (mVal && dVal) { state.dates[cid] = `${mVal}-${dVal}`; saveState('Anniversary saved'); renderTab5Perks(); }
+    else if (!mVal && !dVal) { state.dates[cid] = ''; saveState('Anniversary cleared'); renderTab5Perks(); }
   });
 
+  // Tab 3 Redeem Listeners
   document.getElementById('redeemGoal').addEventListener('change', renderTab3);
   document.getElementById('activeBalancesBox').addEventListener('input', e => {
     const pid = e.target && e.target.getAttribute('data-prog-bal');
