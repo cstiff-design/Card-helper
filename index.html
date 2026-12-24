@@ -799,7 +799,7 @@ f
   document.querySelector('label[for="cat"]').insertAdjacentHTML('beforebegin', `
     <div id="liveDiscHeader" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:7px 10px;border-radius:8px;font-size:0.8rem;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
       <span><strong>🔥 Discover 5%:</strong> <span id="liveDiscText"></span></span>
-      <button type="button" id="quickEditDiscBtn" style="background:#fff;border:1px solid #fdba74;color:#9a3412;border-radius:6px;padding:3px 7px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">Edit</button>
+      <button type="button" id="jumpToDiscTab5Btn" style="background:#fff;border:1px solid #fdba74;color:#9a3412;border-radius:6px;padding:3px 7px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">Wallet 5% →</button>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
       <button type="button" id="modeEverydayBtn" class="btn-sm" style="background:#1e3a8a;color:#fff;text-align:center;">🛍️ Everyday Spend</button>
@@ -1205,7 +1205,10 @@ f
 
       const bodyHtml = interactiveItems.map(p => {
         if (p.type === 'quarters') {
-          return `<div style="margin-top:6px;">
+          const noteVal = p.prefix === 'dc' ? state.discNote : (state.cffNote || '');
+          return `<div style="margin-top:8px;">
+            <label for="qnote_${p.prefix}" style="margin:0 0 4px;font-size:0.78rem;color:#475569;">Active 5% Categories (Powers Tab 1 ★ Stars):</label>
+            <input type="text" id="qnote_${p.prefix}" data-qnote-prefix="${p.prefix}" value="${noteVal.replace(/"/g, '&quot;')}" placeholder="e.g., Grocery Stores, Gas Stations & Streaming" style="padding:7px 9px;font-size:0.84rem;margin-bottom:8px;" />
             <div class="res-note" style="margin-bottom:6px;"><strong>${p.label}</strong></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               ${['q1', 'q2', 'q3', 'q4'].map(q => {
@@ -1266,15 +1269,16 @@ f
     renderTab1();
   });
 
-  document.getElementById('quickEditDiscBtn').addEventListener('click', () => {
-    editingDisc = !editingDisc;
-    renderTab1();
-    if (editingDisc) noteInput.focus();
+  document.getElementById('jumpToDiscTab5Btn').addEventListener('click', () => {
+    document.querySelector('.tab[data-tab="perks"]').click();
   });
 
-  noteInput.addEventListener('input', () => {
-    state.discNote = noteInput.value;
-    saveState('Quarterly note saved');
+  document.getElementById('perksContainer').addEventListener('input', e => {
+    const prefix = e.target && e.target.getAttribute('data-qnote-prefix');
+    if (!prefix) return;
+    if (prefix === 'dc') state.discNote = e.target.value;
+    else state.cffNote = e.target.value;
+    saveState('5% category note saved');
     populateDropdown();
     renderTab1();
     renderTab4();
