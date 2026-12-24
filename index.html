@@ -633,6 +633,7 @@ f
   });
 
   const defaultState = {
+    setupDone: false,
     wallet: CARD_CATALOG.filter(c => c.defaultOn).map(c => c.id),
     discNote: 'Q1 2027: Grocery Stores, Home Improvement & Dept. Stores',
     discUsed: 0,
@@ -648,6 +649,7 @@ f
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (saved && typeof saved === 'object') {
       state = Object.assign({}, defaultState, saved);
+      state.setupDone = true;
       state.credits = Object.assign({}, defaultCredits, saved.credits || {});
       state.toggles = Object.assign({}, defaultToggles, saved.toggles || {});
       state.dates = Object.assign({}, saved.dates || {});
@@ -680,6 +682,14 @@ f
   // =========================================================================
   document.title = 'Smart Swipe & Travel';
   document.querySelector('h1').textContent = 'Smart Swipe & Travel';
+  document.querySelector('h1').insertAdjacentHTML('afterend', `
+    <div id="firstTimeBanner" class="${state.setupDone ? 'hidden' : ''}" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;margin:8px 0 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <div style="font-size:0.82rem;color:#1e3a8a;line-height:1.35;">
+        <strong>First time here?</strong> Select the cards in your wallet to personalize all 5 tabs.
+      </div>
+      <button type="button" id="startSetupBtn" style="background:#1e3a8a;color:#fff;border:none;border-radius:8px;padding:7px 11px;font-size:0.78rem;font-weight:700;cursor:pointer;white-space:nowrap;">Set Up Wallet →</button>
+    </div>
+  `);
 
   const tabBar = document.querySelector('.tabs');
   tabBar.innerHTML = [
@@ -701,6 +711,7 @@ f
         </summary>
         <div class="res-note" style="margin:8px 0;">Only checked cards appear across all 5 tabs.</div>
         <div id="walletChecklist" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;"></div>
+        <button type="button" id="finishSetupBtn" style="margin-top:10px;width:100%;background:#1e3a8a;color:#fff;border:none;border-radius:8px;padding:8px;font-size:0.82rem;font-weight:700;cursor:pointer;">Done — Save Wallet &amp; Start →</button>
       </details>
       <div id="perksContainer"></div>
       <div class="saved-toast" id="toast-5"></div>
@@ -1253,7 +1264,23 @@ f
   // =========================================================================
   // 8. UNIFIED EVENT LISTENERS
   // =========================================================================
-  document.getElementById('modeEverydayBtn').addEventListener('click', () => {
+  document.getElementById('startSetupBtn').addEventListener('click', () => {
+    document.querySelector('.tab[data-tab="perks"]').click();
+    const drawer = document.getElementById('walletDrawer');
+    if (drawer) { drawer.open = true; drawer.scrollIntoView({ behavior: 'smooth' }); }
+  });
+
+  document.getElementById('finishSetupBtn').addEventListener('click', () => {
+    state.setupDone = true;
+    saveState('Wallet setup saved!');
+    const banner = document.getElementById('firstTimeBanner');
+    if (banner) banner.classList.add('hidden');
+    const drawer = document.getElementById('walletDrawer');
+    if (drawer) drawer.open = false;
+    document.querySelector('.tab[data-tab="picker"]').click();
+  });
+  
+document.getElementById('modeEverydayBtn').addEventListener('click', () => {
     pickerMode = 'everyday';
     document.getElementById('modeEverydayBtn').style.cssText = 'background:#1e3a8a;color:#fff;text-align:center;';
     document.getElementById('modeTravelBtn').style.cssText = 'background:#fff;color:#1e3a8a;text-align:center;';
