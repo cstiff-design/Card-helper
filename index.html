@@ -496,7 +496,8 @@ f
     },
     {
       id: 'dc', name: 'Discover it Cash Back', cls: 'discover', pill: 'p-dc',
-      progId: null, unit: 'Cash Back', cpp: 0.01, defaultOn: true, rotating: true,
+      progId: null, unit: 'Cash Back', cpp: 0.01, defaultOn: true,
+      rotatingConfig: { key: 'dc', shortName: 'Discover', mult: 5, cap: 1500, defaultNote: 'Q1 2027: Grocery Stores, Home Improvement & Dept. Stores' },
       rates: { default: 1 },
       notes: { default: '1% cash back outside active 5% quarterly categories.' },
       perks: [
@@ -531,9 +532,10 @@ f
     {
       id: 'cff', name: 'Chase Freedom Flex', cls: '', pill: 'p-vx',
       progId: 'chase', unit: 'Chase Points', cpp: 0.0125, defaultOn: false,
+      rotatingConfig: { key: 'cff', shortName: 'Freedom Flex', mult: 5, cap: 1500, defaultNote: 'Q1: Grocery Stores & Fitness Clubs' },
       rates: { default: 1, dining: 3, drugstores: 3 },
       notes: {
-        default: '1x base (check quarterly 5% Chase calendar!).',
+        default: '1x base (set active 5% quarterly categories in Tab 5!).',
         dining: '3x Ultimate Rewards points on dining.',
         drugstores: '3x Ultimate Rewards points at drugstores.'
       },
@@ -624,8 +626,14 @@ f
   // =========================================================================
   const defaultCredits = {};
   const defaultToggles = {};
+  const defaultQNotes = {};
+  const defaultQUsed = {};
   CARD_CATALOG.forEach(c => {
     if (c.portal && c.portal.creditCount) defaultCredits[c.id] = Array(c.portal.creditCount).fill(true);
+    if (c.rotatingConfig) {
+      defaultQNotes[c.rotatingConfig.key] = c.rotatingConfig.defaultNote || '';
+      defaultQUsed[c.rotatingConfig.key] = 0;
+    }
     (c.perks || []).forEach(p => {
       if (p.type === 'toggle') defaultToggles[p.key] = !!p.defaultAvail;
       if (p.type === 'quarters') ['q1', 'q2', 'q3', 'q4'].forEach(q => { defaultToggles[p.prefix + '_' + q] = false; });
@@ -635,8 +643,8 @@ f
   const defaultState = {
     setupDone: false,
     wallet: CARD_CATALOG.filter(c => c.defaultOn).map(c => c.id),
-    discNote: 'Q1 2027: Grocery Stores, Home Improvement & Dept. Stores',
-    discUsed: 0,
+    qNotes: defaultQNotes,
+    qUsed: defaultQUsed,
     checkBag: true,
     credits: defaultCredits,
     toggles: defaultToggles,
@@ -652,6 +660,10 @@ f
       state.setupDone = true;
       state.credits = Object.assign({}, defaultCredits, saved.credits || {});
       state.toggles = Object.assign({}, defaultToggles, saved.toggles || {});
+      state.qNotes = Object.assign({}, defaultQNotes, saved.qNotes || {});
+      state.qUsed = Object.assign({}, defaultQUsed, saved.qUsed || {});
+      if (saved.discNote && !saved.qNotes) state.qNotes.dc = saved.discNote;
+      if (saved.discUsed && !saved.qUsed) state.qUsed.dc = saved.discUsed;
       state.dates = Object.assign({}, saved.dates || {});
       state.balances = Object.assign({}, defaultState.balances, saved.balances || {});
     }
