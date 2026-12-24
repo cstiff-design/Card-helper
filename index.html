@@ -825,8 +825,8 @@ f
 
   document.querySelector('label[for="cat"]').insertAdjacentHTML('beforebegin', `
     <div id="liveDiscHeader" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:7px 10px;border-radius:8px;font-size:0.8rem;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <span id="liveDiscText"></span>
-      <button type="button" id="jumpToDiscTab5Btn" style="background:#fff;border:1px solid #fdba74;color:#9a3412;border-radius:6px;padding:3px 7px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">Wallet 5% →</button>
+      <div id="liveDiscText" style="display:flex;flex-direction:column;gap:3px;"></div>
+      <button type="button" id="jumpToDiscTab5Btn" style="background:#fff;border:1px solid #fdba74;color:#9a3412;border-radius:6px;padding:4px 8px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">Wallet 5% →</button>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
       <button type="button" id="modeEverydayBtn" class="btn-sm" style="background:#1e3a8a;color:#fff;text-align:center;">🛍️ Everyday Spend</button>
