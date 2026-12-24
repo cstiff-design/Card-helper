@@ -811,17 +811,21 @@ f
     wallets_paypal: ['digital wallet', 'apple pay', 'google pay', 'samsung pay', 'paypal']
   };
 
-  function isDisc5Pct(cat) {
-    if (!state.wallet.includes('dc')) return false;
+  function getActiveRotatingCards() {
+    return CARD_CATALOG.filter(c => state.wallet.includes(c.id) && c.rotatingConfig);
+  }
+
+  function isCard5Pct(card, cat) {
+    if (!card.rotatingConfig || !state.wallet.includes(card.id)) return false;
     const words = DISC_KEYWORDS[cat];
     if (!words) return false;
-    const lower = (state.discNote || '').toLowerCase();
-    return words.some(w => lower.includes(w));
+    const note = (state.qNotes[card.rotatingConfig.key] || '').toLowerCase();
+    return words.some(w => note.includes(w));
   }
 
   document.querySelector('label[for="cat"]').insertAdjacentHTML('beforebegin', `
     <div id="liveDiscHeader" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:7px 10px;border-radius:8px;font-size:0.8rem;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <span><strong>🔥 Discover 5%:</strong> <span id="liveDiscText"></span></span>
+      <span id="liveDiscText"></span>
       <button type="button" id="jumpToDiscTab5Btn" style="background:#fff;border:1px solid #fdba74;color:#9a3412;border-radius:6px;padding:3px 7px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">Wallet 5% →</button>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
@@ -837,30 +841,43 @@ f
   `);
 
   let pickerMode = 'everyday';
-  let editingDisc = false;
 
   function populateDropdown() {
     const prev = catSel.value;
     const list = pickerMode === 'everyday' ? EVERYDAY_OPTS : TRAVEL_OPTS;
+    const rotCards = getActiveRotatingCards();
     catSel.innerHTML = list.map(([val, label]) => {
-      const star = isDisc5Pct(val) ? '  [★ 5% Discover]' : '';
+      const matched = rotCards.filter(c => isCard5Pct(c, val)).map(c => c.rotatingConfig.shortName);
+      const star = matched.length ? `  [★ 5% ${matched.join(' / ')}]` : '';
       return `<option value="${val}">${label}${star}</option>`;
     }).join('');
     if (list.some(([v]) => v === prev)) catSel.value = prev;
   }
 
   function renderTab1() {
-    const hasDc = state.wallet.includes('dc');
-    document.getElementById('liveDiscHeader').classList.toggle('hidden', !hasDc);
-    document.getElementById('liveDiscText').textContent = state.discNote.trim() || 'Tap Edit to set active 5% categories';
+    const rotCards = getActiveRotatingCards();
+    const headerEl = document.getElementById('liveDiscHeader');
+    headerEl.classList.toggle('hidden', rotCards.length === 0);
+    if (rotCards.length > 0) {
+      document.getElementById('liveDiscText').innerHTML = rotCards.map(c => {
+        const rc = c.rotatingConfig;
+        const txt = (state.qNotes[rc.key] || '').trim() || 'Set active 5% categories in Tab 5';
+        return `<div><strong>🔥 ${rc.shortName} 5%:</strong> ${txt}</div>`;
+      }).join('');
+    }
 
     const cat = catSel.value;
     const amt = Math.max(0, parseFloat(amtInput.value) || 0);
-    const active5 = isDisc5Pct(cat);
+    const matchedRot = rotCards.find(c => isCard5Pct(c, cat));
 
-    document.getElementById('discCapBox').classList.toggle('hidden', !hasDc);
-    document.getElementById('discCapBox').style.opacity = active5 ? '1' : '0.6';
-    document.getElementById('discActionBox').classList.toggle('hidden', !hasDc || (!active5 && !editingDisc));
+    document.getElementById('discActionBox').classList.add('hidden');
+    const capBox = document.getElementById('discCapBox');
+    capBox.classList.toggle('hidden', !matchedRot);
+    if (matchedRot) {
+      capBox.style.opacity = '1';
+      capBox.dataset.activeRotKey = matchedRot.rotatingConfig.key;
+      discUsedInput.value = state.qUsed[matchedRot.rotatingConfig.key] || 0;
+    }
 
     const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id));
     const scored = activeCards.map(card => {
@@ -870,18 +887,59 @@ f
       let badge = mult > card.rates.default ? `${mult}x Bonus` : 'Base Earn';
       let extraBanner = '';
 
-      if (card.rotating) {
-        const remCap = Math.max(0, 1500 - state.discUsed);
+      if (card.rotatingConfig) {
+        const rc = card.rotatingConfig;
+        const active5 = isCard5Pct(card, cat);
+        const used = state.qUsed[rc.key] || 0;
+        const remCap = Math.max(0, rc.cap - used);
         const at5 = active5 ? Math.min(amt, remCap) : 0;
-        const at1 = Math.max(0, amt - at5);
-        dollarVal = (at5 * 0.05) + (at1 * 0.01);
-        const effPct = amt > 0 ? ((dollarVal / amt) * 100).toFixed(2).replace(/\.00$/, '') : (active5 ? '5' : '1');
-        badge = active5 ? '★ Active 5% Category' : 'Non-Bonus Spend';
+        const atBase = Math.max(0, amt - at5);
+        const ptsEarned = (at5 * rc.mult) + (atBase * mult);
+        dollarVal = ptsEarned * card.cpp;
+        badge = active5 ? `★ Active ${rc.mult}%/${rc.mult}x Category` : 'Standard Earn';
         note = !active5 ? card.notes.default
-          : remCap === 0 ? 'Quarterly $1,500 cap maxed out — earns 1%.'
-          : `Matches active 5% note ($${(remCap - at5).toFixed(0)} left in $1,500 cap).`;
-        return { card, dollarVal, badge, note, extraBanner, stats: `Earn ${fmtMoney(dollarVal)} Cash Back (${effPct}% effective)` };
+          : remCap === 0 ? `Quarterly $${rc.cap.toLocaleString()} cap maxed out — earns ${mult}x.`
+          : `Matches active 5% note ($${(remCap - at5).toFixed(0)} left in $${rc.cap.toLocaleString()} cap).`;
+        const stats = card.unit === 'Cash Back'
+          ? `Earn ${fmtMoney(dollarVal)} Cash Back`
+          : `Earn ${Math.round(ptsEarned).toLocaleString()} ${card.unit} (~${fmtMoney(dollarVal)} val)`;
+        return { card, dollarVal, badge, note, extraBanner, stats };
       }
+
+      const p = card.portal;
+      const availCreds = getAvailCredits(card.id);
+      const matchesPortalCat = (cat === 'hotel_c1_portal' && p && p.portalName === 'Capital One Travel')
+        || (cat === 'flight_c1_portal' && p && p.portalName === 'Capital One Travel' && p.creditAppliesTo.includes('legacy_flight'))
+        || (cat === 'hotel_united_portal' && p && p.portalName === 'United Hotels (Prepaid)');
+
+      if (p && p.creditAmount && availCreds > 0 && matchesPortalCat && amt >= Math.min(50, p.creditAmount)) {
+        dollarVal += Math.min(amt, p.creditAmount);
+        extraBanner = `<div class="credit-alert"><span>✓ $${p.creditAmount} Credit Available (${availCreds} left)</span><button type="button" class="btn-credit-used" data-use-cred="${card.id}">Mark Used</button></div>`;
+      }
+
+      if (p && p.protectDirectFlight && cat === 'flight_united_direct') {
+        dollarVal += 40;
+      }
+
+      const ptsEarned = Math.round(amt * mult);
+      return {
+        card, dollarVal, badge, note, extraBanner,
+        stats: `Earn ${ptsEarned.toLocaleString()} ${card.unit} (${mult}x = ~${fmtMoney(amt * mult * card.cpp)} val)`
+      };
+    }).sort((a, b) => b.dollarVal - a.dollarVal);
+
+    const ranks = ['#1 Top Pick', '#2 Runner-Up', '#3 Third'];
+    document.getElementById('picker-out').innerHTML = scored.map((item, i) => `
+      ${i === 1 ? '<div class="divider-label">Full Wallet Comparison</div>' : ''}
+      <div class="result-box ${item.card.cls} ${i ? 'rank-' + Math.min(3, i + 1) : ''}">
+        <span class="res-badge rank-tag-${Math.min(3, i + 1)}">${ranks[i] || '#' + (i + 1)}</span>
+        <span class="res-badge">${item.badge}</span>
+        <div class="res-title">Use ${item.card.name}</div>
+        <div class="res-stats">${item.stats}</div>
+        <div class="res-note">${item.note}${item.extraBanner}</div>
+      </div>
+    `).join('');
+  }
 
       // Generic Portal Credit check from CARD_CATALOG
       const p = card.portal;
@@ -1178,11 +1236,11 @@ f
       let best = activeCards[0];
       let bestScore = -1;
       activeCards.forEach(c => {
-        const mult = c.rotating && isDisc5Pct(cat) ? 5 : (c.rates[cat] !== undefined ? c.rates[cat] : c.rates.default);
+        const mult = isCard5Pct(c, cat) ? c.rotatingConfig.mult : (c.rates[cat] !== undefined ? c.rates[cat] : c.rates.default);
         const score = mult * c.cpp + (c.portal && c.portal.protectDirectFlight && cat === 'flight_united_direct' ? 0.02 : 0);
         if (score > bestScore) { bestScore = score; best = c; }
       });
-      const note = best.rotating && isDisc5Pct(cat) ? 'Active 5% quarterly category (up to $1,500/qtr)' : (best.notes[cat] || best.notes.default);
+      const note = isCard5Pct(best, cat) ? `Active 5% quarterly category (up to $${best.rotatingConfig.cap.toLocaleString()}/qtr)` : (best.notes[cat] || best.notes.default);
       return `<tr><td>${label}</td><td><span class="pill ${best.pill}">${best.name.replace('Capital One ', '').replace(' Card', '').replace(' Cash Back', '')}</span></td><td>${note}</td></tr>`;
     }).join('');
   }
@@ -1228,7 +1286,7 @@ f
 
       const bodyHtml = interactiveItems.map(p => {
         if (p.type === 'quarters') {
-          const noteVal = p.prefix === 'dc' ? state.discNote : (state.cffNote || '');
+          const noteVal = state.qNotes[p.prefix] || '';
           return `<div style="margin-top:8px;">
             <label for="qnote_${p.prefix}" style="margin:0 0 4px;font-size:0.78rem;color:#475569;">Active 5% Categories (Powers Tab 1 ★ Stars):</label>
             <input type="text" id="qnote_${p.prefix}" data-qnote-prefix="${p.prefix}" value="${noteVal.replace(/"/g, '&quot;')}" placeholder="e.g., Grocery Stores, Gas Stations & Streaming" style="padding:7px 9px;font-size:0.84rem;margin-bottom:8px;" />
@@ -1331,24 +1389,37 @@ document.getElementById('modeEverydayBtn').addEventListener('click', () => {
   });
 
   discUsedInput.addEventListener('input', () => {
-    state.discUsed = Math.min(1500, Math.max(0, parseFloat(discUsedInput.value) || 0));
+    const key = document.getElementById('discCapBox').dataset.activeRotKey || 'dc';
+    state.qUsed[key] = Math.min(1500, Math.max(0, parseFloat(discUsedInput.value) || 0));
     saveState();
     renderTab1();
   });
 
-     document.getElementById('activeBalancesBox').addEventListener('input', e => {
-    const pid = e.target && e.target.getAttribute('data-prog-bal');
-    if (!pid) return;
-    state.balances[pid] = Math.max(0, parseFloat(e.target.value) || 0);
-    saveState();
-    renderTab3();
+  document.getElementById('logDiscBtn').addEventListener('click', () => {
+    const key = document.getElementById('discCapBox').dataset.activeRotKey || 'dc';
+    const amt = Math.max(0, parseFloat(amtInput.value) || 0);
+    state.qUsed[key] = Math.min(1500, +((state.qUsed[key] || 0) + amt).toFixed(2));
+    discUsedInput.value = state.qUsed[key];
+    saveState(`Logged $${amt.toFixed(2)} to quarterly cap`);
+    renderTab1();
   });
 
   document.getElementById('resetDiscBtn').addEventListener('click', () => {
-    state.discUsed = 0;
+    const key = document.getElementById('discCapBox').dataset.activeRotKey || 'dc';
+    state.qUsed[key] = 0;
     discUsedInput.value = 0;
-    saveState('Discover quarterly spend reset');
+    saveState('Quarterly spend reset');
     renderTab1();
+  });
+
+  document.getElementById('perksContainer').addEventListener('input', e => {
+    const prefix = e.target && e.target.getAttribute('data-qnote-prefix');
+    if (!prefix) return;
+    state.qNotes[prefix] = e.target.value;
+    saveState('5% category note saved');
+    populateDropdown();
+    renderTab1();
+    renderTab4();
   });
 
   // Tab 1 "Mark Used" -> consumes first available credit for that card
