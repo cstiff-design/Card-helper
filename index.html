@@ -419,7 +419,7 @@
         • <strong>$20,000/yr spend:</strong> Unlocks a 10,000-mile award flight discount.<br/>
         <em>Rule of thumb:</em> Only chase these if you are already close via United flights—otherwise Venture X 2x flexible miles beats 1x–2x United miles.
       </div>
-f
+
       <div class="tip-card">
         <strong>Offline Backup (Android Chrome):</strong><br/>
         Your settings save automatically in Chrome. Copy a backup code below if you ever clear browser data or move this file to another device.
@@ -767,12 +767,11 @@ f
   // =========================================================================
   // 4. TAB 1 ("1. SWIPE") — CHECKOUT CARD RANKER
   // =========================================================================
-  const catSel = document.getElementById('cat');
-  const amtInput = document.getElementById('amt');
   const noteInput = document.getElementById('discNoteInput');
   const discUsedInput = document.getElementById('discUsed');
   noteInput.value = state.discNote;
   discUsedInput.value = state.discUsed;
+
 
   const EVERYDAY_OPTS = [
     ['groceries', 'Grocery Stores'],
@@ -941,7 +940,7 @@ f
     `).join('');
   }
 
-      // Generic Portal Credit check from CARD_CATALOG
+    // Generic Portal Credit check from CARD_CATALOG
       const p = card.portal;
       const availCreds = getAvailCredits(card.id);
       const matchesPortalCat = (cat === 'hotel_c1_portal' && p && p.portalName === 'Capital One Travel')
