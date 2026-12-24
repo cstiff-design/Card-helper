@@ -1370,17 +1370,6 @@ document.getElementById('modeEverydayBtn').addEventListener('click', () => {
     document.querySelector('.tab[data-tab="perks"]').click();
   });
 
-  document.getElementById('perksContainer').addEventListener('input', e => {
-    const prefix = e.target && e.target.getAttribute('data-qnote-prefix');
-    if (!prefix) return;
-    if (prefix === 'dc') state.discNote = e.target.value;
-    else state.cffNote = e.target.value;
-    saveState('5% category note saved');
-    populateDropdown();
-    renderTab1();
-    renderTab4();
-  });
-
   catSel.addEventListener('change', renderTab1);
   amtInput.addEventListener('input', renderTab1);
   amtInput.parentElement.addEventListener('click', e => {
@@ -1472,18 +1461,14 @@ document.getElementById('modeEverydayBtn').addEventListener('click', () => {
 
   // Tab 3 Redeem Listeners
   document.getElementById('redeemGoal').addEventListener('change', renderTab3);
+  document.getElementById('quoteCash').addEventListener('input', renderTab3);
+  document.getElementById('quotePts').addEventListener('input', renderTab3);
   document.getElementById('activeBalancesBox').addEventListener('input', e => {
     const pid = e.target && e.target.getAttribute('data-prog-bal');
     if (!pid) return;
     state.balances[pid] = Math.max(0, parseFloat(e.target.value) || 0);
     saveState();
-    const progObj = POINT_PROGRAMS.find(p => p.id === pid);
-    const cpp = progObj.rates[document.getElementById('redeemGoal').value];
-    const cardTitle = Array.from(document.querySelectorAll('#value-out .res-title')).find(el => el.textContent.includes(progObj.name));
-    if (cardTitle) {
-      cardTitle.textContent = `${progObj.name} (${state.balances[pid].toLocaleString()} pts)`;
-      cardTitle.nextElementSibling.textContent = `Est. Redemption Value: ~$${Math.round(state.balances[pid] * cpp).toLocaleString()}`;
-    }
+    renderTab3();
   });
 
   // Backup & Restore
