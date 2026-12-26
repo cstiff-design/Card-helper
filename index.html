@@ -462,6 +462,50 @@
       ]
     },
     {
+      id: 'delta_plat', name: 'Delta SkyMiles Platinum Amex', cls: '', pill: 'p-vx',
+      progId: 'delta', unit: 'Delta Miles', cpp: 0.012, defaultOn: false, hasAnniv: true,
+      airlineBenefit: {
+        airline: 'Delta',
+        directLabel: 'Direct on Delta.com',
+        bagValue: 70,
+        boardingValue: 15,
+        bagNote: '3x miles on Delta + 1st & 2nd checked bags free (~$70+ saved) & Zone 5 boarding.',
+        noBagNote: '3x miles on Delta + Zone 5 priority boarding (no checked bag).'
+      },
+      rates: {
+        default: 1,
+        groceries: 2,
+        dining: 2,
+        hotel_direct: 3,
+        flight_other_direct: 3
+      },
+      notes: {
+        default: '1x SkyMiles on general everyday spend.',
+        groceries: '2x SkyMiles at U.S. supermarkets.',
+        dining: '2x SkyMiles at restaurants worldwide.',
+        hotel_direct: '3x SkyMiles when booked directly with hotels.',
+        flight_other_direct: '3x SkyMiles on direct Delta flights (1x on other airlines).'
+      },
+      portal: {
+        portalName: 'Delta Stays (Prepaid)',
+        hotelMult: 3,
+        flightMult: 3,
+        preferDirectFlight: true,
+        creditAmount: 150,
+        creditCount: 1,
+        creditAppliesTo: ['resort'],
+        creditNote: 'Book prepaid on Delta Stays to trigger your $150 annual credit (forfeits hotel elite nights).'
+      },
+      perks: [
+        { type: 'credit', index: 1, label: 'Calendar Year: $150 Delta Stays Credit (Prepaid hotels/rentals on delta.com)' },
+        { type: 'toggle', key: 'delta_comp', defaultAvail: true, label: 'Anniversary: Main Cabin Companion Certificate (Domestic/Caribbean/Central America)' },
+        { type: 'toggle', key: 'delta_resy', defaultAvail: true, label: 'Monthly: $10 Resy Dining Credit (enroll required)' },
+        { type: 'toggle', key: 'delta_ride', defaultAvail: true, label: 'Monthly: $10 Rideshare Credit (Uber/Lyft — enroll required)' },
+        { type: 'info', label: 'Ongoing: TakeOff 15 (15% off Delta award flights) & $2,500 MQD Headstart.' },
+        { type: 'info', label: 'Every 4 Years: Global Entry ($120) or TSA PreCheck ($85) credit.' }
+      ]
+    },
+    {
       id: 'dc', name: 'Discover it Cash Back', cls: 'discover', pill: 'p-dc',
       progId: null, unit: 'Cash Back', cpp: 0.01, defaultOn: true,
        rotatingConfig: {
@@ -630,7 +674,7 @@
     credits: defaultCredits,
     toggles: defaultToggles,
     dates: {},
-    balances: { vx: 75000, ua: 50000, chase: 50000, amex: 50000, citi: 50000 }
+    balances: { vx: 75000, ua: 50000, chase: 50000, amex: 50000, citi: 50000, delta: 50000 }
   };
 
   let state = Object.assign({}, defaultState);
@@ -1020,6 +1064,16 @@
         intl: 'Redeem for Polaris or Star Alliance partner business class (Lufthansa, Swiss, ANA) with low taxes and zero fuel surcharges.',
         hotel: 'Poor value (~0.6¢/mile) via United Cruises/Hotels — save United miles for flights.',
         cash: 'Not redeemable for cash — save for United or Star Alliance flights.'
+      }
+    },
+    {
+      id: 'delta', name: 'Delta SkyMiles', cls: '',
+      rates: { domestic: 0.013, intl: 0.015, hotel: 0.007, cash: 0.005 },
+      tips: {
+        domestic: 'Book on Delta.com to automatically get your 15% TakeOff 15 cardholder discount on award flights.',
+        intl: 'Watch for Delta SkyMiles Flash Sales to Europe, Mexico, or the Caribbean (stacked with TakeOff 15).',
+        hotel: 'Poor redemption value (~0.7¢/mile) via Delta Stays — save SkyMiles for Delta flights.',
+        cash: 'Not redeemable for cash — save for Delta award flights.'
       }
     },
     {
