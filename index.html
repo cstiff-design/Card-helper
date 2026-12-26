@@ -940,42 +940,6 @@
     `).join('');
   }
 
-    // Generic Portal Credit check from CARD_CATALOG
-      const p = card.portal;
-      const availCreds = getAvailCredits(card.id);
-      const matchesPortalCat = (cat === 'hotel_c1_portal' && p && p.portalName === 'Capital One Travel')
-        || (cat === 'flight_c1_portal' && p && p.portalName === 'Capital One Travel' && p.creditAppliesTo.includes('legacy_flight'))
-        || (cat === 'hotel_united_portal' && p && p.portalName === 'United Hotels (Prepaid)');
-
-      if (p && p.creditAmount && availCreds > 0 && matchesPortalCat && amt >= Math.min(50, p.creditAmount)) {
-        dollarVal += Math.min(amt, p.creditAmount);
-        extraBanner = `<div class="credit-alert"><span>✓ $${p.creditAmount} Credit Available (${availCreds} left)</span><button type="button" class="btn-credit-used" data-use-cred="${card.id}">Mark Used</button></div>`;
-      }
-
-      if (p && p.protectDirectFlight && cat === 'flight_united_direct') {
-        dollarVal += 40;
-      }
-
-      const ptsEarned = Math.round(amt * mult);
-      return {
-        card, dollarVal, badge, note, extraBanner,
-        stats: `Earn ${ptsEarned.toLocaleString()} ${card.unit} (${mult}x = ~${fmtMoney(amt * mult * card.cpp)} val)`
-      };
-    }).sort((a, b) => b.dollarVal - a.dollarVal);
-
-    const ranks = ['#1 Top Pick', '#2 Runner-Up', '#3 Third'];
-    document.getElementById('picker-out').innerHTML = scored.map((item, i) => `
-      ${i === 1 ? '<div class="divider-label">Full Wallet Comparison</div>' : ''}
-      <div class="result-box ${item.card.cls} ${i ? 'rank-' + Math.min(3, i + 1) : ''}">
-        <span class="res-badge rank-tag-${Math.min(3, i + 1)}">${ranks[i] || '#' + (i + 1)}</span>
-        <span class="res-badge">${item.badge}</span>
-        <div class="res-title">Use ${item.card.name}</div>
-        <div class="res-stats">${item.stats}</div>
-        <div class="res-note">${item.note}${item.extraBanner}</div>
-      </div>
-    `).join('');
-  }
-
   // =========================================================================
   // 5. TAB 2 ("2. PORTALS") — 100% DATA-DRIVEN FROM CARD_CATALOG
   // =========================================================================
