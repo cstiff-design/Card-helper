@@ -269,34 +269,8 @@
       <div id="picker-out"></div>
       <div class="saved-toast" id="toast-1"></div>
     </div>
-  
-    <!-- TAB 2: PORTALS & CREDITS -->
-    <div id="view-credit" class="hidden">
-      <label for="tripType">What are you booking?</label>
-      <select id="tripType">
-        <option value="hotel">Resort / Hotel Stay</option>
-        <option value="flight">Flight</option>
-        <option value="rental">Rental Car</option>
-      </select>
 
-      <label for="tripCost">Total Booking Cost ($)</label>
-      <input type="number" id="tripCost" value="2000" min="0" step="any" inputmode="decimal" />
-
-      <label class="check-row">
-        <input type="checkbox" id="hasCredit" checked />
-        <span>I still have my $300 Venture X portal credit unused</span>
-      </label>
-
-      <label class="check-row" id="bagRow">
-        <input type="checkbox" id="checkBag" checked />
-        <span>Checking a bag (or Basic Economy carry-on) on United</span>
-      </label>
-
-      <div id="credit-out"></div>
-      <div class="saved-toast" id="toast-2"></div>
-    </div>
-
-
+    
     <!-- TAB 3: REDEEM POINTS -->
     <div id="view-value" class="hidden">
       <label for="redeemGoal">What are you redeeming points for?</label>
@@ -700,10 +674,9 @@
   const tabBar = document.querySelector('.tabs');
   tabBar.innerHTML = [
     ['picker', '1. Swipe'],
-    ['credit', '2. Portals'],
-    ['value', '3. Redeem'],
-    ['sheet', '4. Sheet'],
-    ['perks', '5. Wallet']
+    ['value', '2. Redeem'],
+    ['sheet', '3. Sheet'],
+    ['perks', '4. Wallet']
   ].map(([id, label], i) =>
     `<button type="button" role="tab" aria-selected="${i === 0}" class="tab ${i === 0 ? 'active' : ''}" data-tab="${id}">${label}</button>`
   ).join('');
@@ -747,7 +720,7 @@
     const btn = e.target.closest('.tab');
     if (!btn) return;
     const target = btn.getAttribute('data-tab');
-    ['picker', 'credit', 'value', 'sheet', 'perks'].forEach(id => {
+    ['picker', 'value', 'sheet', 'perks'].forEach(id => {
       const v = document.getElementById('view-' + id);
       if (v) v.classList.toggle('hidden', id !== target);
     });
@@ -994,91 +967,7 @@
     `).join('');
   }
 
-  // =========================================================================
-  // 5. TAB 2 ("2. PORTALS") — 100% DATA-DRIVEN FROM CARD_CATALOG
-  // =========================================================================
-  const staticCreditRow = document.getElementById('hasCredit').parentElement;
-  staticCreditRow.classList.add('hidden');
-
-  function renderTab2() {
-    const kind = document.getElementById('tripType').value; // 'hotel' | 'flight' | 'rental'
-    const cost = Math.max(0, parseFloat(document.getElementById('tripCost').value) || 0);
-    const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id));
-
-    const uaCard = activeCards.find(c => c.id === 'ua');
-    document.getElementById('checkBag').checked = state.checkBag;
-    document.getElementById('bagRow').style.display = (kind === 'flight' && uaCard) ? 'flex' : 'none';
-
-    const out = document.getElementById('credit-out');
-
-    // Evaluate every active card's best booking channel (Portal vs. Direct)
-    const options = activeCards.map(c => {
-      const p = c.portal || {};
-      const hasRealPortal = !!(p.portalName && p.portalName !== 'Direct with Airline');
-      const left = getAvailCredits(c.id);
-
-      const creditKindMatch = (kind === 'hotel' && p.creditAppliesTo && p.creditAppliesTo.includes('resort'))
-        || (kind === 'flight' && p.creditAppliesTo && p.creditAppliesTo.includes('legacy_flight'));
-      const canUseCredit = hasRealPortal && p.creditAmount && left > 0 && creditKindMatch && cost >= Math.min(50, p.creditAmount);
-
-      const creditUsed = canUseCredit ? Math.min(cost, p.creditAmount) : 0;
-      const netSpend = Math.max(0, cost - creditUsed);
-
-      let usePortal = hasRealPortal;
-      if (kind === 'flight' && p.preferDirectFlight) usePortal = false;
-
-      let mult = c.rates.default;
-      if (usePortal) {
-        mult = kind === 'flight' ? (p.flightMult || c.rates.default) : (p.hotelMult || c.rates.default);
-      } else {
-        if (kind === 'hotel') mult = c.rates.hotel_direct || c.rates.default;
-        else if (kind === 'flight') mult = c.rates.flight_other_direct || (c.id === 'ua' ? 7 : c.rates.default);
-        else if (kind === 'rental') mult = c.rates.rental_direct || c.rates.default;
-      }
-
-      const bagSavings = (kind === 'flight' && c.id === 'ua' && state.checkBag) ? 80 : 0;
-      const bagScoreBoost = (kind === 'flight' && c.id === 'ua') ? (state.checkBag ? 80 : 25) : 0;
-
-      const isCashBack = c.unit === 'Cash Back';
-      const earnDisplay = isCashBack
-        ? `${fmtMoney(netSpend * mult * 0.01)} Cash Back (${mult}% on $${netSpend.toLocaleString()})`
-        : `${Math.round(netSpend * mult).toLocaleString()} ${c.unit} (${mult}x on $${netSpend.toLocaleString()})${bagSavings ? ` + ~$${bagSavings} Bag Savings` : ''}`;
-
-      const finalScore = creditUsed + (netSpend * mult * c.cpp) + bagScoreBoost;
-      const title = usePortal ? `Book via ${p.portalName} (${c.name})`
-        : (c.id === 'ua' && kind === 'flight') ? `Book Direct on United.com (${c.name})`
-        : `Direct / Non-Portal (${c.name})`;
-
-      let note = canUseCredit ? p.creditNote
-        : usePortal ? (kind === 'flight' ? (p.flightNote || c.notes.default) : (p.hotelNote || c.notes.default))
-        : (kind === 'hotel' ? (c.notes.hotel_direct || c.notes.default)
-          : kind === 'rental' ? (c.notes.rental || c.notes.default)
-          : (c.notes.flight_other_direct || c.notes.default));
-
-      if (kind === 'flight' && uaCard) {
-        if (usePortal) {
-          note += ` <strong>United Flyers:</strong> Book direct on United Explorer instead if flying United to keep your free checked bag (~$80–$100) &amp; Group 2 boarding.`;
-        } else if (c.id === 'ua') {
-          note = `Best for United flights: 2x card + ~5x member miles (~7x total), free checked bag${state.checkBag ? ' (saves ~$80–$100)' : ''}, and Group 2 boarding.`;
-        }
-      }
-
-      return { card: c, creditUsed, mult, earnDisplay, finalScore, title, note };
-    }).sort((a, b) => b.finalScore - a.finalScore);
-
-    const ranks = ['#1 Top Pick', '#2 Runner-Up', '#3 Third'];
-    out.innerHTML = options.map((item, i) => `
-      ${i === 1 ? '<div class="divider-label">Full Wallet Comparison</div>' : ''}
-      <div class="result-box ${item.card.cls} ${i ? 'rank-' + Math.min(3, i + 1) : ''}">
-        <span class="res-badge rank-tag-${Math.min(3, i + 1)}">${ranks[i] || '#' + (i + 1)}</span>
-        <span class="res-badge">${item.creditUsed > 0 ? `Credit Triggered: $${item.creditUsed}` : `${item.mult}x Return`}</span>
-        <div class="res-title">${item.title}</div>
-        <div class="res-stats">${item.creditUsed > 0 ? `$${item.creditUsed} Credit Used + ` : ''}${item.earnDisplay}</div>
-        <div class="res-note">${item.note}</div>
-      </div>
-    `).join('');
-  }
-  
+   
   // =========================================================================
   // 6. TAB 3 ("3. REDEEM") — DYNAMIC POINT PROGRAM RANKER
   // =========================================================================
@@ -1328,7 +1217,6 @@
   function renderAll() {
     populateDropdown();
     renderTab1();
-    renderTab2();
     renderTab3();
     renderTab4();
     renderTab5Perks();
@@ -1402,21 +1290,6 @@ document.getElementById('modeEverydayBtn').addEventListener('click', () => {
     }
   });
 
-  // Tab 2 "Mark Used" -> consumes first available credit & syncs all tabs
-  document.getElementById('credit-out').addEventListener('click', e => {
-    const cid = e.target && e.target.getAttribute('data-use-cred');
-    if (!cid || !state.credits[cid]) return;
-    const idx = state.credits[cid].findIndex(Boolean);
-    if (idx !== -1) {
-      state.credits[cid][idx] = false;
-      saveState('Portal credit marked used');
-      renderAll();
-    }
-  });
-
-  document.getElementById('tripType').addEventListener('change', renderTab2);
-  document.getElementById('tripCost').addEventListener('input', renderTab2);
-  document.getElementById('checkBag').addEventListener('change', e => { state.checkBag = e.target.checked; saveState(); renderTab2(); });
 
   // Tab 5 Perks, Credits & Anniversary Dates
   document.getElementById('perksContainer').addEventListener('click', e => {
