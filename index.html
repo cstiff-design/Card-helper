@@ -265,6 +265,11 @@
 
       <label for="amt">Purchase Amount ($)</label>
       <input type="number" id="amt" value="100" min="0" step="any" inputmode="decimal" />
+      <label class="check-row hidden" id="t1BagRow">
+        <input type="checkbox" id="t1CheckBag" checked />
+        <span id="t1BagLabel">Checking a bag on this flight</span>
+      </label>
+
 
       <div id="picker-out"></div>
       <div class="saved-toast" id="toast-1"></div>
@@ -421,8 +426,17 @@
       ]
     },
     {
+          {
       id: 'ua', name: 'United Explorer Card', cls: 'united', pill: 'p-ua',
       progId: 'ua', unit: 'United Miles', cpp: 0.012, defaultOn: true, hasAnniv: true,
+      airlineBenefit: {
+        airline: 'United',
+        directLabel: 'Direct on United.com',
+        bagValue: 80,
+        boardingValue: 15,
+        bagNote: '~7x total miles (2x card + 5x member) + free checked bag (~$80 saved) & Group 2 boarding.',
+        noBagNote: '~7x total miles (2x card + 5x member) + Group 2 priority boarding (no checked bag).'
+      },
       rates: { default: 1, dining: 2, hotel_direct: 2, flight_united_direct: 7, hotel_united_portal: 5 },
       notes: {
         default: '1x miles on non-bonus everyday spend.',
@@ -828,8 +842,22 @@
 
     const cat = catSel.value;
     const amt = Math.max(0, parseFloat(amtInput.value) || 0);
-    
     const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id));
+
+    // Show checked-bag toggle on Travel -> Flight if ANY active card has airlineBenefit
+    const bagCards = activeCards.filter(c => c.airlineBenefit);
+    const bagRow = document.getElementById('t1BagRow');
+    const bagCheck = document.getElementById('t1CheckBag');
+    const bagLabelEl = document.getElementById('t1BagLabel');
+    if (bagRow && bagCheck) {
+      bagRow.classList.toggle('hidden', !(cat === 'travel_flight' && bagCards.length > 0));
+      bagCheck.checked = state.checkBag;
+      if (bagLabelEl && bagCards.length > 0) {
+        const airlines = bagCards.map(c => c.airlineBenefit.airline).join(' / ');
+        bagLabelEl.textContent = `Checking a bag on ${airlines} flight`;
+      }
+    }
+
     let scored = [];
 
     if (cat.startsWith('travel_')) {
@@ -837,24 +865,27 @@
 
       activeCards.forEach(card => {
         const p = card.portal || {};
+        const ab = card.airlineBenefit;
         const hasRealPortal = !!(p.portalName && p.portalName !== 'Direct with Airline');
         const availCreds = getAvailCredits(card.id);
 
-        // --- A. Evaluate Direct / Expedia Channel ---
+        // --- A. Evaluate Any Travel Site / Direct Channel ---
         let directMult = card.rates.default;
         let directTitle = `Use ${card.name} — Any Travel Site / Direct`;
         let directNote = card.notes.default;
         let directBonus = 0;
+        let bagBadgeText = '';
 
         if (kind === 'flight') {
-          if (card.id === 'ua') {
-            directMult = card.rates.flight_united_direct || 7;
-            directTitle = `Use ${card.name} — Direct on United.com`;
-            directNote = card.notes.flight_united_direct;
-            directBonus = 40; // Free bag + Group 2 boarding value
+          if (ab) {
+            directMult = card.rates.flight_united_direct || card.rates.flight_other_direct || card.rates.default;
+            directTitle = `Use ${card.name} — ${ab.directLabel}`;
+            directBonus = state.checkBag ? ab.bagValue : (ab.boardingValue || 0);
+            directNote = state.checkBag ? ab.bagNote : ab.noBagNote;
+            if (state.checkBag) bagBadgeText = ` + ~$${ab.bagValue} Bag Savings`;
           } else {
             directMult = card.rates.flight_other_direct || card.rates.default;
-            directNote = card.notes.flight_other_direct || 'Book direct with airline or Expedia for full schedule-change flexibility.';
+            directNote = card.notes.flight_other_direct || 'Book on any travel site or direct with airline for full schedule-change flexibility.';
           }
         } else if (kind === 'hotel') {
           directMult = card.rates.hotel_direct || card.rates.default;
@@ -862,7 +893,7 @@
         } else if (kind === 'rental') {
           directMult = card.rates.rental_direct || card.rates.default;
           directNote = card.id === 'vx' || card.id === 'csp'
-            ? 'Direct booking still includes primary rental collision coverage.'
+            ? 'Booking outside a portal still includes primary rental collision coverage.'
             : card.notes.default;
         }
 
@@ -871,13 +902,13 @@
         scored.push({
           card,
           dollarVal: directDollar,
-          badge: `${directMult}x Direct`,
+          badge: `${directMult}x ${ab ? ab.airline + ' Direct' : 'Any Site / Direct'}${state.checkBag && ab ? ' + Free Bag' : ''}`,
           title: directTitle,
           note: directNote,
           extraBanner: '',
           stats: card.unit === 'Cash Back'
-            ? `Earn ${fmtMoney(amt * directMult * 0.01)} Cash Back (${directMult}%)`
-            : `Earn ${directPts.toLocaleString()} ${card.unit} (${directMult}x = ~${fmtMoney(amt * directMult * card.cpp)} val)`
+            ? `Earn ${fmtMoney(amt * directMult * 0.01)} Cash Back (${directMult}%)${bagBadgeText}`
+            : `Earn ${directPts.toLocaleString()} ${card.unit} (${directMult}x = ~${fmtMoney(amt * directMult * card.cpp)} val)${bagBadgeText}`
         });
 
         // --- B. Evaluate Card Travel Portal Channel (if higher or has credit) ---
@@ -1267,7 +1298,13 @@ document.getElementById('modeEverydayBtn').addEventListener('click', () => {
     const val = e.target && e.target.getAttribute('data-preset');
     if (val) { amtInput.value = val; renderTab1(); }
   });
-
+  
+  document.getElementById('t1CheckBag').addEventListener('change', e => {
+    state.checkBag = e.target.checked;
+    saveState();
+    renderTab1();
+  });
+  
   document.getElementById('perksContainer').addEventListener('input', e => {
     const prefix = e.target && e.target.getAttribute('data-qnote-prefix');
     if (!prefix) return;
