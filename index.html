@@ -265,20 +265,8 @@
 
       <div class="row-2">
         <div>
-          <label for="amt">Purchase Amount ($)</label>
-          <input type="number" id="amt" value="100" min="0" step="any" inputmode="decimal" />
-        </div>
-      </div>
-
-        <div class="disc-banner-row">
-          <input type="text" id="discNoteInput" placeholder="Active 5% note (e.g., Q4 Amazon & Target)" />
-        </div>
-        <div class="disc-banner-row">
-          <button type="button" class="btn-sm" id="logDiscBtn">+ Log Purchase to Qtr</button>
-          <button type="button" class="btn-sm btn-reset" id="resetDiscBtn">Reset Qtr ($0)</button>
-          <a href="https://www.discover.com/credit-cards/cash-back/cashback-calendar.html?vcmpgn=discover_five" target="_blank" rel="noopener noreferrer" class="btn-sm btn-reset">5% Calendar ↗</a>
-        </div>
-      </div>
+      <label for="amt">Purchase Amount ($)</label>
+      <input type="number" id="amt" value="100" min="0" step="any" inputmode="decimal" />
 
       <div id="picker-out"></div>
       <div class="saved-toast" id="toast-1"></div>
@@ -870,17 +858,7 @@
 
     const cat = catSel.value;
     const amt = Math.max(0, parseFloat(amtInput.value) || 0);
-    const matchedRot = rotCards.find(c => isCard5Pct(c, cat));
-
-    document.getElementById('discActionBox').classList.add('hidden');
-    const capBox = document.getElementById('discCapBox');
-    capBox.classList.toggle('hidden', !matchedRot);
-    if (matchedRot) {
-      capBox.style.opacity = '1';
-      capBox.dataset.activeRotKey = matchedRot.rotatingConfig.key;
-      discUsedInput.value = state.qUsed[matchedRot.rotatingConfig.key] || 0;
-    }
-
+    
     const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id));
     let scored = [];
 
@@ -981,23 +959,20 @@
         let dollarVal = amt * mult * card.cpp;
         let note = card.notes[cat] || card.notes.default;
         let badge = mult > card.rates.default ? `${mult}x Bonus` : 'Base Earn';
-
+        
         if (card.rotatingConfig) {
           const rc = card.rotatingConfig;
           const active5 = isCard5Pct(card, cat);
-          const used = state.qUsed[rc.key] || 0;
-          const remCap = Math.max(0, rc.cap - used);
-          const at5 = active5 ? Math.min(amt, remCap) : 0;
-          const atBase = Math.max(0, amt - at5);
-          const ptsEarned = (at5 * rc.mult) + (atBase * mult);
+          const effectiveMult = active5 ? rc.mult : mult;
+          const ptsEarned = amt * effectiveMult;
           dollarVal = ptsEarned * card.cpp;
           badge = active5 ? `★ Active ${rc.mult}%/${rc.mult}x Category` : 'Standard Earn';
-          note = !active5 ? card.notes.default
-            : remCap === 0 ? `Quarterly $${rc.cap.toLocaleString()} cap maxed out — earns ${mult}x.`
-            : `Matches active 5% note ($${(remCap - at5).toFixed(0)} left in $${rc.cap.toLocaleString()} cap).`;
+          note = active5
+            ? `Matches active 5% quarterly category (up to $${rc.cap.toLocaleString()}/qtr).`
+            : card.notes.default;
           const stats = card.unit === 'Cash Back'
             ? `Earn ${fmtMoney(dollarVal)} Cash Back`
-            : `Earn ${Math.round(ptsEarned).toLocaleString()} ${card.unit} (~${fmtMoney(dollarVal)} val)`;
+            : `Earn ${Math.round(ptsEarned).toLocaleString()} ${card.unit} (${effectiveMult}x = ~${fmtMoney(dollarVal)} val)`;
           return { card, dollarVal, badge, title: `Use ${card.name}`, note, extraBanner: '', stats };
         }
 
