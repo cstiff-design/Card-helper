@@ -998,34 +998,12 @@
   // 5. TAB 2 ("2. PORTALS") — 100% DATA-DRIVEN FROM CARD_CATALOG
   // =========================================================================
   const staticCreditRow = document.getElementById('hasCredit').parentElement;
-  staticCreditRow.insertAdjacentHTML('beforebegin', '<div id="dynamicPortalCredits"></div>');
   staticCreditRow.classList.add('hidden');
 
   function renderTab2() {
     const kind = document.getElementById('tripType').value; // 'hotel' | 'flight' | 'rental'
     const cost = Math.max(0, parseFloat(document.getElementById('tripCost').value) || 0);
     const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id));
-
-    // Render every portal credit as a high-contrast AVAILABLE / USED tap pill
-    const creditCards = activeCards.filter(c => c.portal && c.portal.creditAmount);
-    document.getElementById('dynamicPortalCredits').innerHTML = creditCards.length ? `
-      <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
-        ${creditCards.map(c => {
-          const arr = state.credits[c.id] || [];
-          return arr.map((isAvail, idx) => {
-            const label = c.portal.creditCount === 1
-              ? `$${c.portal.creditAmount} ${c.name.replace('Capital One ', '').replace(' Card', '')} Portal Credit`
-              : `$${c.portal.creditAmount} ${c.name.replace(' Card', '')} Hotel Credit #${idx + 1}`;
-            const style = isAvail
-              ? 'border:1px solid #86efac;background:#dcfce7;color:#166534;'
-              : 'border:1px solid #cbd5e1;background:#e2e8f0;color:#64748b;';
-            return `<div style="display:flex;align-items:center;font-size:0.86rem;">
-              <button type="button" data-portal-pill-card="${c.id}" data-portal-pill-idx="${idx}" style="padding:3px 9px;border-radius:99px;font-size:0.72rem;font-weight:800;cursor:pointer;margin-right:8px;flex-shrink:0;${style}">${isAvail ? 'AVAILABLE' : 'USED'}</button>
-              <span style="${isAvail ? 'color:#0f172a;font-weight:500;' : 'text-decoration:line-through;opacity:0.6;'}">${label}</span>
-            </div>`;
-          }).join('');
-        }).join('')}
-      </div>` : '';
 
     const uaCard = activeCards.find(c => c.id === 'ua');
     document.getElementById('checkBag').checked = state.checkBag;
@@ -1424,14 +1402,16 @@ document.getElementById('modeEverydayBtn').addEventListener('click', () => {
     }
   });
 
-  // Tab 2 Dynamic Portal Credit Controls -> syncs Tab 1 & Tab 5
-    document.getElementById('dynamicPortalCredits').addEventListener('click', e => {
-    const cid = e.target.getAttribute('data-portal-pill-card');
-    if (!cid) return;
-    const idx = parseInt(e.target.getAttribute('data-portal-pill-idx'), 10);
-    state.credits[cid][idx] = !state.credits[cid][idx];
-    saveState('Saved');
-    renderAll();
+  // Tab 2 "Mark Used" -> consumes first available credit & syncs all tabs
+  document.getElementById('credit-out').addEventListener('click', e => {
+    const cid = e.target && e.target.getAttribute('data-use-cred');
+    if (!cid || !state.credits[cid]) return;
+    const idx = state.credits[cid].findIndex(Boolean);
+    if (idx !== -1) {
+      state.credits[cid][idx] = false;
+      saveState('Portal credit marked used');
+      renderAll();
+    }
   });
 
   document.getElementById('tripType').addEventListener('change', renderTab2);
