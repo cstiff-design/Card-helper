@@ -497,7 +497,13 @@
     {
       id: 'dc', name: 'Discover it Cash Back', cls: 'discover', pill: 'p-dc',
       progId: null, unit: 'Cash Back', cpp: 0.01, defaultOn: true,
-      rotatingConfig: { key: 'dc', shortName: 'Discover', mult: 5, cap: 1500, defaultNote: 'Q1 2027: Grocery Stores, Home Improvement & Dept. Stores' },
+       rotatingConfig: {
+      key: 'dc',
+      shortName: 'Discover',
+      mult: 5,
+      cap: 1500,
+      defaultNote: 'Q1 2027: Grocery Stores, Home Improvement & Dept. Stores',
+      calendarUrl: 'https://www.discover.com/credit-cards/cash-back/cashback-calendar.html
       rates: { default: 1 },
       notes: { default: '1% cash back outside active 5% quarterly categories.' },
       perks: [
@@ -532,7 +538,14 @@
     {
       id: 'cff', name: 'Chase Freedom Flex', cls: '', pill: 'p-vx',
       progId: 'chase', unit: 'Chase Points', cpp: 0.0125, defaultOn: false,
-      rotatingConfig: { key: 'cff', shortName: 'Freedom Flex', mult: 5, cap: 1500, defaultNote: 'Q1: Grocery Stores & Fitness Clubs' },
+      rotatingConfig: {
+      key: 'cff',
+      shortName: 'Freedom Flex',
+      mult: 5,
+      cap: 1500,
+      defaultNote: 'Q1: Grocery Stores & Top Streaming Services',
+      calendarUrl: 'https://www.chasebonus.com/'
+    },
       rates: { default: 1, dining: 3, drugstores: 3 },
       notes: {
         default: '1x base (set active 5% quarterly categories in Tab 5!).',
@@ -1252,8 +1265,16 @@
       const bodyHtml = interactiveItems.map(p => {
         if (p.type === 'quarters') {
           const noteVal = state.qNotes[p.prefix] || '';
+          const calUrl = card.rotatingConfig && card.rotatingConfig.calendarUrl;
+          const calLink = calUrl
+            ? `<a href="${calUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-outline" style="padding:3px 8px;font-size:0.72rem;">5% Calendar ↗</a>`
+            : '';
+
           return `<div style="margin-top:8px;">
-            <label for="qnote_${p.prefix}" style="margin:0 0 4px;font-size:0.78rem;color:#475569;">Active 5% Categories (Powers Tab 1 ★ Stars):</label>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+              <label for="qnote_${p.prefix}" style="margin:0;font-size:0.78rem;color:#475569;">Active 5% Categories (Powers Tab 1 ★ Stars):</label>
+              ${calLink}
+            </div>
             <input type="text" id="qnote_${p.prefix}" data-qnote-prefix="${p.prefix}" value="${noteVal.replace(/"/g, '&quot;')}" placeholder="e.g., Grocery Stores, Gas Stations & Streaming" style="padding:7px 9px;font-size:0.84rem;margin-bottom:8px;" />
             <div class="res-note" style="margin-bottom:6px;"><strong>${p.label}</strong></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
