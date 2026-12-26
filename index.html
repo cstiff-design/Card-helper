@@ -268,13 +268,8 @@
           <label for="amt">Purchase Amount ($)</label>
           <input type="number" id="amt" value="100" min="0" step="any" inputmode="decimal" />
         </div>
-        <div id="discCapBox">
-          <label for="discUsed">Discover Qtr Used ($1.5k cap)</label>
-          <input type="number" id="discUsed" value="0" min="0" max="1500" step="any" inputmode="decimal" />
-        </div>
       </div>
 
-      <div id="discActionBox" class="disc-banner hidden">
         <div class="disc-banner-row">
           <input type="text" id="discNoteInput" placeholder="Active 5% note (e.g., Q4 Amazon & Target)" />
         </div>
@@ -783,10 +778,6 @@
   // =========================================================================
   const catSel = document.getElementById('cat');
   const amtInput = document.getElementById('amt');
-  const noteInput = document.getElementById('discNoteInput');
-  const discUsedInput = document.getElementById('discUsed');
-  noteInput.value = state.qNotes.dc || '';
-  discUsedInput.value = state.qUsed.dc || 0;
 
 
   const EVERYDAY_OPTS = [
@@ -1437,30 +1428,6 @@ document.getElementById('modeEverydayBtn').addEventListener('click', () => {
   amtInput.parentElement.addEventListener('click', e => {
     const val = e.target && e.target.getAttribute('data-preset');
     if (val) { amtInput.value = val; renderTab1(); }
-  });
-
-  discUsedInput.addEventListener('input', () => {
-    const key = document.getElementById('discCapBox').dataset.activeRotKey || 'dc';
-    state.qUsed[key] = Math.min(1500, Math.max(0, parseFloat(discUsedInput.value) || 0));
-    saveState();
-    renderTab1();
-  });
-
-  document.getElementById('logDiscBtn').addEventListener('click', () => {
-    const key = document.getElementById('discCapBox').dataset.activeRotKey || 'dc';
-    const amt = Math.max(0, parseFloat(amtInput.value) || 0);
-    state.qUsed[key] = Math.min(1500, +((state.qUsed[key] || 0) + amt).toFixed(2));
-    discUsedInput.value = state.qUsed[key];
-    saveState(`Logged $${amt.toFixed(2)} to quarterly cap`);
-    renderTab1();
-  });
-
-  document.getElementById('resetDiscBtn').addEventListener('click', () => {
-    const key = document.getElementById('discCapBox').dataset.activeRotKey || 'dc';
-    state.qUsed[key] = 0;
-    discUsedInput.value = 0;
-    saveState('Quarterly spend reset');
-    renderTab1();
   });
 
   document.getElementById('perksContainer').addEventListener('input', e => {
