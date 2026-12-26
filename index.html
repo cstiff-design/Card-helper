@@ -767,10 +767,12 @@
   // =========================================================================
   // 4. TAB 1 ("1. SWIPE") — CHECKOUT CARD RANKER
   // =========================================================================
+  const catSel = document.getElementById('cat');
+  const amtInput = document.getElementById('amt');
   const noteInput = document.getElementById('discNoteInput');
   const discUsedInput = document.getElementById('discUsed');
-  noteInput.value = state.discNote;
-  discUsedInput.value = state.discUsed;
+  noteInput.value = state.qNotes.dc || '';
+  discUsedInput.value = state.qUsed.dc || 0;
 
 
   const EVERYDAY_OPTS = [
