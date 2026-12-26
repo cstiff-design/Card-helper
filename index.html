@@ -715,14 +715,14 @@
   }
   
   // =========================================================================
-  // 3. NAVIGATION & TAB 5 COLLAPSIBLE WALLET DRAWER
+  // 3. NAVIGATION & TAB 4 COLLAPSIBLE WALLET DRAWER
   // =========================================================================
   document.title = 'Smart Swipe & Travel';
   document.querySelector('h1').textContent = 'Smart Swipe & Travel';
   document.querySelector('h1').insertAdjacentHTML('afterend', `
     <div id="firstTimeBanner" class="${state.setupDone ? 'hidden' : ''}" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;margin:8px 0 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
       <div style="font-size:0.82rem;color:#1e3a8a;line-height:1.35;">
-        <strong>First time here?</strong> Select the cards in your wallet to personalize all 5 tabs.
+        <strong>First time here?</strong> Select the cards in your wallet to personalize all 4 tabs.
       </div>
       <button type="button" id="startSetupBtn" style="background:#1e3a8a;color:#fff;border:none;border-radius:8px;padding:7px 11px;font-size:0.78rem;font-weight:700;cursor:pointer;white-space:nowrap;">Set Up Wallet →</button>
     </div>
@@ -740,12 +740,12 @@
 
   document.getElementById('view-sheet').insertAdjacentHTML('afterend', `
     <div id="view-perks" class="hidden">
-      <details id="walletDrawer" class="result-box" style="background:#f8fafc;border-left-color:#1e3a8a;margin-top:0;">
+      <details id="walletDrawer" ${state.setupDone ? '' : 'open'} class="result-box" style="background:#f8fafc;border-left-color:#1e3a8a;margin-top:0;">
         <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#1e3a8a;">
           <span><span class="res-badge rank-tag-1">Active Wallet</span> <span id="walletSummaryCount">${state.wallet.length} cards selected</span></span>
           <span style="font-size:0.78rem;color:#475569;">Edit Cards ▾</span>
         </summary>
-        <div class="res-note" style="margin:8px 0;">Only checked cards appear across all 5 tabs.</div>
+        <div class="res-note" style="margin:8px 0;">Only checked cards appear across all 4 tabs.</div>
         <div id="walletChecklist" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;"></div>
         <button type="button" id="finishSetupBtn" style="margin-top:10px;width:100%;background:#1e3a8a;color:#fff;border:none;border-radius:8px;padding:8px;font-size:0.82rem;font-weight:700;cursor:pointer;">Done — Save Wallet &amp; Start →</button>
       </details>
@@ -878,7 +878,7 @@
     if (rotCards.length > 0) {
       document.getElementById('liveDiscText').innerHTML = rotCards.map(c => {
         const rc = c.rotatingConfig;
-        const txt = (state.qNotes[rc.key] || '').trim() || 'Set active 5% categories in Tab 5';
+        const txt = (state.qNotes[rc.key] || '').trim() || 'Set active 5% categories in Tab 4 (Wallet)';
         return `<div><strong>🔥 ${rc.shortName} 5%:</strong> ${txt}</div>`;
       }).join('');
     }
@@ -1162,7 +1162,7 @@
           <div class="res-title">${isGoodDeal ? `Redeem ${qPts.toLocaleString()} Points Instead of Paying ${fmtMoney(qCash)}` : `Pay ${fmtMoney(qCash)} Cash & Save Your Points`}</div>
           <div class="res-note">${isGoodDeal
             ? `Getting <strong>${actualCpp.toFixed(2)}¢/pt</strong> beats your ${topProg.name} benchmark (~${targetCpp.toFixed(1)}¢/pt) for this trip.`
-            : `Only getting <strong>${actualCpp.toFixed(2)}¢/pt</strong> (below your ~${targetCpp.toFixed(1)}¢/pt benchmark). Pay cash on your top Tab 2 card and save your points for a higher-value redemption!`}</div>
+            : `Only getting <strong>${actualCpp.toFixed(2)}¢/pt</strong> (below your ~${targetCpp.toFixed(1)}¢/pt benchmark). Pay cash on your top Tab 1 (Swipe) card and save your points for a higher-value redemption!`}</div>
         </div>
       `;
     }
