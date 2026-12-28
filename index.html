@@ -198,6 +198,8 @@
     }
     .tip-card strong { color: #0f172a; }
     .backup-row { display: flex; gap: 8px; margin-top: 8px; }
+    #walletDrawer summary .drawer-arrow { display: inline-block; transition: transform 0.15s; }
+    #walletDrawer[open] summary .drawer-arrow { transform: rotate(180deg); }
   </style>
 </head>
 <body>
@@ -318,7 +320,7 @@
       <details id="walletDrawer" class="result-box" style="background:#f8fafc;border-left-color:#1e3a8a;margin-top:0;">
         <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#1e3a8a;">
           <span><span class="res-badge rank-tag-1">Active Wallet</span> <span id="walletSummaryCount">0 cards selected</span></span>
-          <span style="font-size:0.78rem;color:#475569;">Edit Cards ▾</span>
+          <span style="font-size:0.78rem;color:#475569;">Edit Cards <span class="drawer-arrow">▾</span></span>
         </summary>
         <div class="res-note" style="margin:8px 0;">Only checked cards appear across all 4 tabs.</div>
         <div id="walletChecklist" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;"></div>
