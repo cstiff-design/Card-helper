@@ -7,8 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="./manifest.json" />
-
-  <title>Card &amp; Travel Helper</title>
+  <title>Smart Swipe &amp; Travel</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -73,31 +72,6 @@
       color: #0f172a;
     }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .disc-banner {
-      margin-top: 10px;
-      padding: 10px 12px;
-      background: #fff7ed;
-      border: 1px solid #fed7aa;
-      border-radius: 8px;
-      font-size: 0.83rem;
-      color: #9a3412;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .disc-banner-row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-    .disc-banner input[type="text"] {
-      flex: 1;
-      min-width: 160px;
-      padding: 8px 9px;
-      font-size: 0.85rem;
-      border-color: #fdba74;
-    }
     .btn-sm {
       padding: 8px 11px;
       border: none;
@@ -116,11 +90,6 @@
       background: #fff;
       color: #1e3a8a;
       border: 1px solid #cbd5e1;
-    }
-    .btn-reset {
-      background: #fff;
-      color: #9a3412;
-      border: 1px solid #fdba74;
     }
     .result-box {
       margin-top: 12px;
@@ -232,52 +201,63 @@
   </style>
 </head>
 <body>
-  <div class="app">
-    <h1>My Card &amp; Travel Helper</h1>
+  <noscript>
+    <p style="text-align:center;padding:20px;font-family:sans-serif;">Please enable JavaScript to use Smart Swipe &amp; Travel.</p>
+  </noscript>
 
-    <div class="tabs" role="tablist">
-      <button type="button" role="tab" aria-selected="true" class="tab active" data-tab="picker">1. Which Card?</button>
-      <button type="button" role="tab" aria-selected="false" class="tab" data-tab="credit">2. $300 Credit</button>
-      <button type="button" role="tab" aria-selected="false" class="tab" data-tab="value">3. Mile Value</button>
-      <button type="button" role="tab" aria-selected="false" class="tab" data-tab="sheet">4. Cheat Sheet</button>
+  <div class="app">
+    <h1>Smart Swipe &amp; Travel</h1>
+
+    <div id="firstTimeBanner" class="hidden" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;margin:8px 0 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <div style="font-size:0.82rem;color:#1e3a8a;line-height:1.35;">
+        <strong>First time here?</strong> Select the cards in your wallet to personalize all 4 tabs.
+      </div>
+      <button type="button" id="startSetupBtn" style="background:#1e3a8a;color:#fff;border:none;border-radius:8px;padding:7px 11px;font-size:0.78rem;font-weight:700;cursor:pointer;white-space:nowrap;">Set Up Wallet →</button>
     </div>
 
-    <!-- TAB 1: WHICH CARD -->
-    <div id="view-picker">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="true" class="tab active" data-tab="picker">1. Swipe</button>
+      <button type="button" role="tab" aria-selected="false" class="tab" data-tab="value">2. Redeem</button>
+      <button type="button" role="tab" aria-selected="false" class="tab" data-tab="sheet">3. Guide</button>
+      <button type="button" role="tab" aria-selected="false" class="tab" data-tab="perks">4. Wallet</button>
+    </div>
+
+    <!-- TAB 1: SWIPE -->
+    <div id="view-picker" role="tabpanel">
+      <div id="liveDiscHeader" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:7px 10px;border-radius:8px;font-size:0.8rem;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div id="liveDiscText" style="display:flex;flex-direction:column;gap:3px;"></div>
+        <button type="button" id="jumpToDiscTab5Btn" style="background:#fff;border:1px solid #fdba74;color:#9a3412;border-radius:6px;padding:4px 8px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">Wallet 5% →</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+        <button type="button" id="modeEverydayBtn" class="btn-sm" style="background:#1e3a8a;color:#fff;text-align:center;">🛍️ Everyday Spend</button>
+        <button type="button" id="modeTravelBtn" class="btn-sm btn-outline" style="text-align:center;">✈️ Travel Booking</button>
+      </div>
+
       <label for="cat">Purchase Category &amp; Booking Channel</label>
-      <select id="cat">
-        <optgroup label="Everyday Checkout">
-          <option value="everyday">Groceries, Gas &amp; Everyday Bills</option>
-          <option value="dining">Dining &amp; Restaurants</option>
-          <option value="discover_5">Discover 5% Active Quarterly Category</option>
-        </optgroup>
-        <optgroup label="Flights">
-          <option value="flight_united_direct">Flight: United Direct (United.com)</option>
-          <option value="flight_c1_portal">Flight: Booked via Capital One Travel</option>
-          <option value="flight_other_direct">Flight: Direct Other Airline / Expedia</option>
-        </optgroup>
-        <optgroup label="Hotels, Resorts &amp; Cars">
-          <option value="hotel_c1_portal">Resort / Hotel: Booked via Capital One Travel</option>
-          <option value="hotel_direct">Resort / Hotel: Booked Direct with Hotel</option>
-          <option value="rental">Rental Car</option>
-        </optgroup>
-      </select>
+      <select id="cat"></select>
 
       <label for="amt">Purchase Amount ($)</label>
       <input type="number" id="amt" value="100" min="0" step="any" inputmode="decimal" />
+      <div id="amtPresets" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
+        <button type="button" class="btn-sm btn-outline" data-preset="25" style="padding:4px 8px;font-size:0.75rem;flex:1;">$25</button>
+        <button type="button" class="btn-sm btn-outline" data-preset="50" style="padding:4px 8px;font-size:0.75rem;flex:1;">$50</button>
+        <button type="button" class="btn-sm btn-outline" data-preset="100" style="padding:4px 8px;font-size:0.75rem;flex:1;">$100</button>
+        <button type="button" class="btn-sm btn-outline" data-preset="250" style="padding:4px 8px;font-size:0.75rem;flex:1;">$250</button>
+        <button type="button" class="btn-sm btn-outline" data-preset="500" style="padding:4px 8px;font-size:0.75rem;flex:1;">$500</button>
+      </div>
+
       <label class="check-row hidden" id="t1BagRow">
         <input type="checkbox" id="t1CheckBag" checked />
         <span id="t1BagLabel">Checking a bag on this flight</span>
       </label>
 
-
       <div id="picker-out"></div>
       <div class="saved-toast" id="toast-1"></div>
     </div>
 
-    
-    <!-- TAB 3: REDEEM POINTS -->
-    <div id="view-value" class="hidden">
+    <!-- TAB 2: REDEEM -->
+    <div id="view-value" role="tabpanel" class="hidden">
       <label for="redeemGoal">What are you redeeming points for?</label>
       <select id="redeemGoal">
         <option value="domestic">Domestic Flight (US / Canada)</option>
@@ -302,9 +282,8 @@
       <div class="saved-toast" id="toast-3"></div>
     </div>
 
-
-    <!-- TAB 4: CHEAT SHEET -->
-    <div id="view-sheet" class="hidden">
+    <!-- TAB 3: GUIDE -->
+    <div id="view-sheet" role="tabpanel" class="hidden">
       <table>
         <thead>
           <tr>
@@ -313,63 +292,7 @@
             <th>Rule</th>
           </tr>
         </thead>
-        <tbody>
-          <tr>
-            <td>United Flights (Direct)</td>
-            <td><span class="pill p-ua">United Explorer</span></td>
-            <td>United.com (~7x total miles + free bag &amp; Group 2)</td>
-          </tr>
-          <tr>
-            <td>Other Flights (Portal)</td>
-            <td><span class="pill p-vx">Venture X</span></td>
-            <td>Capital One Travel (5x + 24-hr price-match protection)</td>
-          </tr>
-          <tr>
-            <td>Other Flights (Direct)</td>
-            <td><span class="pill p-vx">Venture X</span></td>
-            <td>2x flexible miles + trip delay/cancellation cov(vs. 1x on United Explorer)</td>
-          </tr>
-          <tr>
-            <td>Hotels (C1 Portal)</td>
-            <td><span class="pill p-vx">Venture X</span></td>
-            <td>Capital One Travel (10x + use $300 credits/yr; use after C1 credit)</td>
-          </tr>
-          <tr>
-            <td>Hotels (United Portal)</td>
-            <td><span class="pill p-ua">United Explorer</span></td>
-            <td>United.com (5x + two $50 credit here first)</td>
-          </tr>
-          <tr>
-            <td>Hotels (Direct)</td>
-            <td><span class="pill p-vx">Venture X</span></td>
-            <td>2x flexible miles while keeping hotel loyalty points</td>
-          </tr>
-          <tr>
-            <td>Rental Cars</td>
-            <td><span class="pill p-vx">Venture X</span></td>
-            <td>Capital One Travel (10x + primary collision coverage)</td>
-          </tr>
-          <tr>
-            <td>Discover 5% Cat.</td>
-            <td><span class="pill p-dc">Discover</span></td>
-            <td>Up to $1,500/qtr (5% cash); switch to Venture X 2x after</td>
-          </tr>
-          <tr>
-            <td>Big Electronics</td>
-            <td><span class="pill p-vx">Venture X</span></td>
-            <td>2x + 1-yr extended warranty &amp; 90-day damage/theft protection</td>
-          </tr>
-          <tr>
-            <td>Dining &amp; Everyday Bills</td>
-            <td><span class="pill p-vx">Venture X</span></td>
-            <td>Default everyday card (2x flexible miles everywhere)</td>
-          </tr>
-          <tr>
-            <td>1 Small Sub ($5-$10)</td>
-            <td><span class="pill p-dc">Discover</span></td>
-            <td>Keep in drawer on autopay to preserve credit age</td>
-          </tr>
-        </tbody>
+        <tbody></tbody>
       </table>
 
       <div class="tip-card">
@@ -389,15 +312,27 @@
         <div class="saved-toast" id="toast-4" style="text-align:left;"></div>
       </div>
     </div>
+
+    <!-- TAB 4: WALLET -->
+    <div id="view-perks" role="tabpanel" class="hidden">
+      <details id="walletDrawer" class="result-box" style="background:#f8fafc;border-left-color:#1e3a8a;margin-top:0;">
+        <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#1e3a8a;">
+          <span><span class="res-badge rank-tag-1">Active Wallet</span> <span id="walletSummaryCount">0 cards selected</span></span>
+          <span style="font-size:0.78rem;color:#475569;">Edit Cards ▾</span>
+        </summary>
+        <div class="res-note" style="margin:8px 0;">Only checked cards appear across all 4 tabs.</div>
+        <div id="walletChecklist" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;"></div>
+        <button type="button" id="finishSetupBtn" style="margin-top:10px;width:100%;background:#1e3a8a;color:#fff;border:none;border-radius:8px;padding:8px;font-size:0.82rem;font-weight:700;cursor:pointer;">Done — Save Wallet &amp; Start →</button>
+      </details>
+      <div id="perksContainer"></div>
+      <div class="saved-toast" id="toast-5"></div>
+    </div>
   </div>
-<script>
+
+  <script>
 (function() {
   const STORE_KEY = 'smartSwipeCatalog_v1';
 
-  // =========================================================================
-  // 1. MASTER CARD CATALOG (SINGLE SOURCE OF TRUTH FOR ALL 5 TABS)
-  // To add a new card later, simply copy one block below and paste it here!
-  // =========================================================================
   const CARD_CATALOG = [
     {
       id: 'vx', name: 'Capital One Venture X', cls: '', pill: 'p-vx',
@@ -508,14 +443,14 @@
     {
       id: 'dc', name: 'Discover it Cash Back', cls: 'discover', pill: 'p-dc',
       progId: null, unit: 'Cash Back', cpp: 0.01, defaultOn: true,
-       rotatingConfig: {
-      key: 'dc',
-      shortName: 'Discover',
-      mult: 5,
-      cap: 1500,
-      defaultNote: 'Q1 2027: Grocery Stores, Home Improvement & Dept. Stores',
-      calendarUrl: 'https://www.discover.com/credit-cards/cash-back/cashback-calendar.html',
-    },
+      rotatingConfig: {
+        key: 'dc',
+        shortName: 'Discover',
+        mult: 5,
+        cap: 1500,
+        defaultNote: 'Q1 2027: Grocery Stores, Home Improvement & Dept. Stores',
+        calendarUrl: 'https://discover.com'
+      },
       rates: { default: 1 },
       notes: { default: '1% cash back outside active 5% quarterly categories.' },
       perks: [
@@ -551,16 +486,16 @@
       id: 'cff', name: 'Chase Freedom Flex', cls: '', pill: 'p-vx',
       progId: 'chase', unit: 'Chase Points', cpp: 0.0125, defaultOn: false,
       rotatingConfig: {
-      key: 'cff',
-      shortName: 'Freedom Flex',
-      mult: 5,
-      cap: 1500,
-      defaultNote: 'Q1: Grocery Stores & Top Streaming Services',
-      calendarUrl: 'https://www.chasebonus.com/'
-    },
+        key: 'cff',
+        shortName: 'Freedom Flex',
+        mult: 5,
+        cap: 1500,
+        defaultNote: 'Q1: Grocery Stores & Top Streaming Services',
+        calendarUrl: 'https://chasebonus.com'
+      },
       rates: { default: 1, dining: 3, drugstores: 3 },
       notes: {
-        default: '1x base (set active 5% quarterly categories in Tab 5!).',
+        default: '1x base (set active 5% quarterly categories in Tab 4!).',
         dining: '3x Ultimate Rewards points on dining.',
         drugstores: '3x Ultimate Rewards points at drugstores.'
       },
@@ -646,19 +581,12 @@
     }
   ];
 
-  // =========================================================================
-  // 2. UNIFIED STATE STORE
-  // =========================================================================
   const defaultCredits = {};
   const defaultToggles = {};
   const defaultQNotes = {};
-  const defaultQUsed = {};
   CARD_CATALOG.forEach(c => {
     if (c.portal && c.portal.creditCount) defaultCredits[c.id] = Array(c.portal.creditCount).fill(true);
-    if (c.rotatingConfig) {
-      defaultQNotes[c.rotatingConfig.key] = c.rotatingConfig.defaultNote || '';
-      defaultQUsed[c.rotatingConfig.key] = 0;
-    }
+    if (c.rotatingConfig) defaultQNotes[c.rotatingConfig.key] = c.rotatingConfig.defaultNote || '';
     (c.perks || []).forEach(p => {
       if (p.type === 'toggle') defaultToggles[p.key] = !!p.defaultAvail;
       if (p.type === 'quarters') ['q1', 'q2', 'q3', 'q4'].forEach(q => { defaultToggles[p.prefix + '_' + q] = false; });
@@ -669,7 +597,6 @@
     setupDone: false,
     wallet: CARD_CATALOG.filter(c => c.defaultOn).map(c => c.id),
     qNotes: defaultQNotes,
-    qUsed: defaultQUsed,
     checkBag: true,
     credits: defaultCredits,
     toggles: defaultToggles,
@@ -686,9 +613,7 @@
       state.credits = Object.assign({}, defaultCredits, saved.credits || {});
       state.toggles = Object.assign({}, defaultToggles, saved.toggles || {});
       state.qNotes = Object.assign({}, defaultQNotes, saved.qNotes || {});
-      state.qUsed = Object.assign({}, defaultQUsed, saved.qUsed || {});
       if (saved.discNote && !saved.qNotes) state.qNotes.dc = saved.discNote;
-      if (saved.discUsed && !saved.qUsed) state.qUsed.dc = saved.discUsed;
       state.dates = Object.assign({}, saved.dates || {});
       state.balances = Object.assign({}, defaultState.balances, saved.balances || {});
     }
@@ -709,50 +634,19 @@
     return '$' + v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
+  function escHtml(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
   function getAvailCredits(cardId) {
     const arr = state.credits[cardId] || [];
     return arr.filter(Boolean).length;
   }
   
-  // =========================================================================
-  // 3. NAVIGATION & TAB 4 COLLAPSIBLE WALLET DRAWER
-  // =========================================================================
-  document.title = 'Smart Swipe & Travel';
-  document.querySelector('h1').textContent = 'Smart Swipe & Travel';
-  document.querySelector('h1').insertAdjacentHTML('afterend', `
-    <div id="firstTimeBanner" class="${state.setupDone ? 'hidden' : ''}" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;margin:8px 0 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
-      <div style="font-size:0.82rem;color:#1e3a8a;line-height:1.35;">
-        <strong>First time here?</strong> Select the cards in your wallet to personalize all 4 tabs.
-      </div>
-      <button type="button" id="startSetupBtn" style="background:#1e3a8a;color:#fff;border:none;border-radius:8px;padding:7px 11px;font-size:0.78rem;font-weight:700;cursor:pointer;white-space:nowrap;">Set Up Wallet →</button>
-    </div>
-  `);
-
   const tabBar = document.querySelector('.tabs');
-  tabBar.innerHTML = [
-    ['picker', '1. Swipe'],
-    ['value', '2. Redeem'],
-    ['sheet', '3. Guide'],
-    ['perks', '4. Wallet']
-  ].map(([id, label], i) =>
-    `<button type="button" role="tab" aria-selected="${i === 0}" class="tab ${i === 0 ? 'active' : ''}" data-tab="${id}">${label}</button>`
-  ).join('');
-
-  document.getElementById('view-sheet').insertAdjacentHTML('afterend', `
-    <div id="view-perks" class="hidden">
-      <details id="walletDrawer" ${state.setupDone ? '' : 'open'} class="result-box" style="background:#f8fafc;border-left-color:#1e3a8a;margin-top:0;">
-        <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#1e3a8a;">
-          <span><span class="res-badge rank-tag-1">Active Wallet</span> <span id="walletSummaryCount">${state.wallet.length} cards selected</span></span>
-          <span style="font-size:0.78rem;color:#475569;">Edit Cards ▾</span>
-        </summary>
-        <div class="res-note" style="margin:8px 0;">Only checked cards appear across all 4 tabs.</div>
-        <div id="walletChecklist" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;"></div>
-        <button type="button" id="finishSetupBtn" style="margin-top:10px;width:100%;background:#1e3a8a;color:#fff;border:none;border-radius:8px;padding:8px;font-size:0.82rem;font-weight:700;cursor:pointer;">Done — Save Wallet &amp; Start →</button>
-      </details>
-      <div id="perksContainer"></div>
-      <div class="saved-toast" id="toast-5"></div>
-    </div>
-  `);
+  document.getElementById('firstTimeBanner').classList.toggle('hidden', state.setupDone);
+  document.getElementById('walletDrawer').open = !state.setupDone;
+  document.getElementById('walletSummaryCount').textContent = `${state.wallet.length} cards selected`;
 
   const walletBox = document.getElementById('walletChecklist');
   walletBox.innerHTML = CARD_CATALOG.map(c => `
@@ -788,12 +682,8 @@
     });
   });
 
-  // =========================================================================
-  // 4. TAB 1 ("1. SWIPE") — CHECKOUT CARD RANKER
-  // =========================================================================
   const catSel = document.getElementById('cat');
   const amtInput = document.getElementById('amt');
-
 
   const EVERYDAY_OPTS = [
     ['groceries', 'Grocery Stores'],
@@ -840,23 +730,6 @@
     return words.some(w => note.includes(w));
   }
 
-  document.querySelector('label[for="cat"]').insertAdjacentHTML('beforebegin', `
-    <div id="liveDiscHeader" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:7px 10px;border-radius:8px;font-size:0.8rem;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <div id="liveDiscText" style="display:flex;flex-direction:column;gap:3px;"></div>
-      <button type="button" id="jumpToDiscTab5Btn" style="background:#fff;border:1px solid #fdba74;color:#9a3412;border-radius:6px;padding:4px 8px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">Wallet 5% →</button>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
-      <button type="button" id="modeEverydayBtn" class="btn-sm" style="background:#1e3a8a;color:#fff;text-align:center;">🛍️ Everyday Spend</button>
-      <button type="button" id="modeTravelBtn" class="btn-sm btn-outline" style="text-align:center;">✈️ Travel Booking</button>
-    </div>
-  `);
-
-  amtInput.insertAdjacentHTML('afterend', `
-    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
-      ${[25, 50, 100, 250, 500].map(v => `<button type="button" class="btn-sm btn-outline" data-preset="${v}" style="padding:4px 8px;font-size:0.75rem;flex:1;">$${v}</button>`).join('')}
-    </div>
-  `);
-
   let pickerMode = 'everyday';
 
   function populateDropdown() {
@@ -871,7 +744,7 @@
     if (list.some(([v]) => v === prev)) catSel.value = prev;
   }
 
-  function renderTab1() {
+    function renderTab1() {
     const rotCards = getActiveRotatingCards();
     const headerEl = document.getElementById('liveDiscHeader');
     headerEl.classList.toggle('hidden', rotCards.length === 0);
@@ -879,7 +752,7 @@
       document.getElementById('liveDiscText').innerHTML = rotCards.map(c => {
         const rc = c.rotatingConfig;
         const txt = (state.qNotes[rc.key] || '').trim() || 'Set active 5% categories in Tab 4 (Wallet)';
-        return `<div><strong>🔥 ${rc.shortName} 5%:</strong> ${txt}</div>`;
+        return '<div><strong>🔥 ' + escHtml(rc.shortName) + ' 5%:</strong> ' + escHtml(txt) + '</div>';
       }).join('');
     }
 
@@ -887,7 +760,6 @@
     const amt = Math.max(0, parseFloat(amtInput.value) || 0);
     const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id));
 
-    // Show checked-bag toggle on Travel -> Flight if ANY active card has airlineBenefit
     const bagCards = activeCards.filter(c => c.airlineBenefit);
     const bagRow = document.getElementById('t1BagRow');
     const bagCheck = document.getElementById('t1CheckBag');
@@ -897,14 +769,14 @@
       bagCheck.checked = state.checkBag;
       if (bagLabelEl && bagCards.length > 0) {
         const airlines = bagCards.map(c => c.airlineBenefit.airline).join(' / ');
-        bagLabelEl.textContent = `Checking a bag on ${airlines} flight`;
+        bagLabelEl.textContent = 'Checking a bag on ' + airlines + ' flight';
       }
     }
 
     let scored = [];
 
     if (cat.startsWith('travel_')) {
-      const kind = cat.replace('travel_', ''); // 'flight' | 'hotel' | 'rental'
+      const kind = cat.replace('travel_', '');
 
       activeCards.forEach(card => {
         const p = card.portal || {};
@@ -912,9 +784,8 @@
         const hasRealPortal = !!(p.portalName && p.portalName !== 'Direct with Airline');
         const availCreds = getAvailCredits(card.id);
 
-        // --- A. Evaluate Any Travel Site / Direct Channel ---
         let directMult = card.rates.default;
-        let directTitle = `Use ${card.name} — Any Travel Site / Direct`;
+        let directTitle = 'Use ' + card.name + ' — Any Travel Site / Direct';
         let directNote = card.notes.default;
         let directBonus = 0;
         let bagBadgeText = '';
@@ -922,10 +793,10 @@
         if (kind === 'flight') {
           if (ab) {
             directMult = card.rates.flight_united_direct || card.rates.flight_other_direct || card.rates.default;
-            directTitle = `Use ${card.name} — ${ab.directLabel}`;
+            directTitle = 'Use ' + card.name + ' — ' + ab.directLabel;
             directBonus = state.checkBag ? ab.bagValue : (ab.boardingValue || 0);
             directNote = state.checkBag ? ab.bagNote : ab.noBagNote;
-            if (state.checkBag) bagBadgeText = ` + ~$${ab.bagValue} Bag Savings`;
+            if (state.checkBag) bagBadgeText = ' + ~$' + ab.bagValue + ' Bag Savings';
           } else {
             directMult = card.rates.flight_other_direct || card.rates.default;
             directNote = card.notes.flight_other_direct || 'Book on any travel site or direct with airline for full schedule-change flexibility.';
@@ -935,7 +806,7 @@
           directNote = card.notes.hotel_direct || 'Book direct to earn hotel loyalty points & elite nights.';
         } else if (kind === 'rental') {
           directMult = card.rates.rental_direct || card.rates.default;
-          directNote = card.id === 'vx' || card.id === 'csp'
+          directNote = (card.id === 'vx' || card.id === 'csp')
             ? 'Booking outside a portal still includes primary rental collision coverage.'
             : card.notes.default;
         }
@@ -945,16 +816,15 @@
         scored.push({
           card,
           dollarVal: directDollar,
-          badge: `${directMult}x ${ab ? ab.airline + ' Direct' : 'Any Site / Direct'}${state.checkBag && ab ? ' + Free Bag' : ''}`,
+          badge: directMult + 'x ' + (ab ? ab.airline + ' Direct' : 'Any Site / Direct') + (state.checkBag && ab ? ' + Free Bag' : ''),
           title: directTitle,
           note: directNote,
           extraBanner: '',
           stats: card.unit === 'Cash Back'
-            ? `Earn ${fmtMoney(amt * directMult * 0.01)} Cash Back (${directMult}%)${bagBadgeText}`
-            : `Earn ${directPts.toLocaleString()} ${card.unit} (${directMult}x = ~${fmtMoney(amt * directMult * card.cpp)} val)${bagBadgeText}`
+            ? 'Earn ' + fmtMoney(amt * directMult * 0.01) + ' Cash Back (' + directMult + '%)' + bagBadgeText
+            : 'Earn ' + directPts.toLocaleString() + ' ' + card.unit + ' (' + directMult + 'x = ~' + fmtMoney(amt * directMult * card.cpp) + ' val)' + bagBadgeText
         });
 
-        // --- B. Evaluate Card Travel Portal Channel (if higher or has credit) ---
         if (hasRealPortal) {
           const portalMult = kind === 'flight'
             ? (p.flightMult || card.rates.default)
@@ -977,19 +847,20 @@
               : (p.hotelNote || card.notes.hotel_c1_portal || card.notes.default);
 
             const extraBanner = hasCreditBonus
-              ? `<div class="credit-alert"><span>✓ $${p.creditAmount} Portal Credit Available (${availCreds} left)</span><button type="button" class="btn-credit-used" data-use-cred="${card.id}">Mark Used</button></div>`
+              ? '<div class="credit-alert"><span>✓ $' + p.creditAmount + ' Portal Credit Available (' + availCreds + ' left)</span><button type="button" class="btn-credit-used" data-use-cred="' + card.id + '">Mark Used</button></div>'
               : '';
 
+            const creditPrefix = creditOffset > 0 ? ('$' + creditOffset + ' Credit + ') : '';
             scored.push({
               card,
               dollarVal: portalDollar,
-              badge: `${portalMult}x via ${p.portalName}`,
-              title: `Use ${card.name} — via ${p.portalName}`,
+              badge: portalMult + 'x via ' + p.portalName,
+              title: 'Use ' + card.name + ' — via ' + p.portalName,
               note: portalNote,
               extraBanner,
               stats: card.unit === 'Cash Back'
-                ? `${creditOffset > 0 ? `$${creditOffset} Credit + ` : ''}Earn ${fmtMoney(netSpend * portalMult * 0.01)} Cash Back (${portalMult}%)`
-                : `${creditOffset > 0 ? `$${creditOffset} Credit + ` : ''}Earn ${portalPts.toLocaleString()} ${card.unit} (${portalMult}x = ~${fmtMoney(netSpend * portalMult * card.cpp)} val)`
+                ? creditPrefix + 'Earn ' + fmtMoney(netSpend * portalMult * 0.01) + ' Cash Back (' + portalMult + '%)'
+                : creditPrefix + 'Earn ' + portalPts.toLocaleString() + ' ' + card.unit + ' (' + portalMult + 'x = ~' + fmtMoney(netSpend * portalMult * card.cpp) + ' val)'
             });
           }
         }
@@ -997,54 +868,53 @@
 
       scored.sort((a, b) => b.dollarVal - a.dollarVal);
     } else {
-      // --- Standard Everyday Spend Scoring ---
       scored = activeCards.map(card => {
         const mult = card.rates[cat] !== undefined ? card.rates[cat] : card.rates.default;
         let dollarVal = amt * mult * card.cpp;
         let note = card.notes[cat] || card.notes.default;
-        let badge = mult > card.rates.default ? `${mult}x Bonus` : 'Base Earn';
-        
+        let badge = mult > card.rates.default ? (mult + 'x Bonus') : 'Base Earn';
+
         if (card.rotatingConfig) {
           const rc = card.rotatingConfig;
           const active5 = isCard5Pct(card, cat);
           const effectiveMult = active5 ? rc.mult : mult;
           const ptsEarned = amt * effectiveMult;
           dollarVal = ptsEarned * card.cpp;
-          badge = active5 ? `★ Active ${rc.mult}%/${rc.mult}x Category` : 'Standard Earn';
+          badge = active5 ? ('★ Active ' + rc.mult + '%/' + rc.mult + 'x Category') : 'Standard Earn';
           note = active5
-            ? `Matches active 5% quarterly category (up to $${rc.cap.toLocaleString()}/qtr).`
+            ? ('Matches active 5% quarterly category (up to $' + rc.cap.toLocaleString() + '/qtr).')
             : card.notes.default;
           const stats = card.unit === 'Cash Back'
-            ? `Earn ${fmtMoney(dollarVal)} Cash Back`
-            : `Earn ${Math.round(ptsEarned).toLocaleString()} ${card.unit} (${effectiveMult}x = ~${fmtMoney(dollarVal)} val)`;
-          return { card, dollarVal, badge, title: `Use ${card.name}`, note, extraBanner: '', stats };
+            ? ('Earn ' + fmtMoney(dollarVal) + ' Cash Back')
+            : ('Earn ' + Math.round(ptsEarned).toLocaleString() + ' ' + card.unit + ' (' + effectiveMult + 'x = ~' + fmtMoney(dollarVal) + ' val)');
+          return { card, dollarVal, badge, title: 'Use ' + card.name, note, extraBanner: '', stats };
         }
 
         const ptsEarned = Math.round(amt * mult);
         return {
-          card, dollarVal, badge, title: `Use ${card.name}`, note, extraBanner: '',
-          stats: `Earn ${ptsEarned.toLocaleString()} ${card.unit} (${mult}x = ~${fmtMoney(dollarVal)} val)`
+          card, dollarVal, badge, title: 'Use ' + card.name, note, extraBanner: '',
+          stats: 'Earn ' + ptsEarned.toLocaleString() + ' ' + card.unit + ' (' + mult + 'x = ~' + fmtMoney(dollarVal) + ' val)'
         };
       }).sort((a, b) => b.dollarVal - a.dollarVal);
     }
 
     const ranks = ['#1 Top Pick', '#2 Runner-Up', '#3 Third'];
-    document.getElementById('picker-out').innerHTML = scored.map((item, i) => `
-      ${i === 1 ? '<div class="divider-label">Full Wallet &amp; Channel Comparison</div>' : ''}
-      <div class="result-box ${item.card.cls} ${i ? 'rank-' + Math.min(3, i + 1) : ''}">
-        <span class="res-badge rank-tag-${Math.min(3, i + 1)}">${ranks[i] || '#' + (i + 1)}</span>
-        <span class="res-badge">${item.badge}</span>
-        <div class="res-title">${item.title}</div>
-        <div class="res-stats">${item.stats}</div>
-        <div class="res-note">${item.note}${item.extraBanner}</div>
-      </div>
-    `).join('');
+    document.getElementById('picker-out').innerHTML = scored.map((item, i) => {
+      const divider = i === 1 ? '<div class="divider-label">Full Wallet &amp; Channel Comparison</div>' : '';
+      const rankCls = i ? (' rank-' + Math.min(3, i + 1)) : '';
+      const tagCls = 'rank-tag-' + Math.min(3, i + 1);
+      const rankText = ranks[i] || ('#' + (i + 1));
+      return divider +
+        '<div class="result-box ' + item.card.cls + rankCls + '">' +
+          '<span class="res-badge ' + tagCls + '">' + rankText + '</span>' +
+          '<span class="res-badge">' + item.badge + '</span>' +
+          '<div class="res-title">' + item.title + '</div>' +
+          '<div class="res-stats">' + item.stats + '</div>' +
+          '<div class="res-note">' + item.note + item.extraBanner + '</div>' +
+        '</div>';
+    }).join('');
   }
 
-   
-  // =========================================================================
-  // 6. TAB 3 ("3. REDEEM") — DYNAMIC POINT PROGRAM RANKER
-  // =========================================================================
   const POINT_PROGRAMS = [
     {
       id: 'vx', name: 'Capital One Venture Miles', cls: '',
@@ -1119,20 +989,21 @@
     if (activeProgs.length === 0) {
       balBox.dataset.progs = '';
       balBox.innerHTML = '';
-      out.innerHTML = `<div class="result-box discover"><div class="res-title">Cash-Back Only Wallet</div><div class="res-note">Your checked cards earn direct cash back (1%–5%) rather than travel points — redeem straight to your statement anytime!</div></div>`;
+      out.innerHTML = '<div class="result-box discover"><div class="res-title">Cash-Back Only Wallet</div><div class="res-note">Your checked cards earn direct cash back (1%–5%) rather than travel points — redeem straight to your statement anytime!</div></div>';
       return;
     }
 
     const progKey = activeProgs.map(p => p.id).join(',');
     if (balBox.dataset.progs !== progKey) {
       balBox.dataset.progs = progKey;
-      balBox.innerHTML = `<div class="row-2">${activeProgs.map(p => {
+      balBox.innerHTML = '<div class="row-2">' + activeProgs.map(p => {
         const bal = state.balances[p.id] !== undefined ? state.balances[p.id] : 50000;
-        return `<div>
-          <label for="bal_${p.id}" style="margin:6px 0 4px;font-size:0.78rem;">${p.name.replace(' Miles', '').replace(' Points', '')} Balance</label>
-          <input type="number" id="bal_${p.id}" data-prog-bal="${p.id}" value="${bal}" min="0" step="500" inputmode="numeric" style="padding:8px;font-size:0.92rem;" />
-        </div>`;
-      }).join('')}</div>`;
+        const shortLabel = p.name.replace(' Miles', '').replace(' Points', '');
+        return '<div>' +
+          '<label for="bal_' + p.id + '" style="margin:6px 0 4px;font-size:0.78rem;">' + shortLabel + ' Balance</label>' +
+          '<input type="number" id="bal_' + p.id + '" data-prog-bal="' + p.id + '" value="' + bal + '" min="0" step="500" inputmode="numeric" style="padding:8px;font-size:0.92rem;" />' +
+        '</div>';
+      }).join('') + '</div>';
     }
 
     const qCash = parseFloat(document.getElementById('quoteCash').value) || 0;
@@ -1155,34 +1026,38 @@
       const targetCpp = topProg.rates[goal] * 100;
       const isGoodDeal = actualCpp >= targetCpp * 0.9;
 
-      dealHtml = `
-        <div class="result-box ${isGoodDeal ? '' : 'discover'}" style="margin-bottom:12px;">
-          <span class="res-badge ${isGoodDeal ? 'rank-tag-1' : ''}">${isGoodDeal ? '✓ Great Deal — Redeem Points' : '⚠️ Poor Value — Pay Cash'}</span>
-          <span class="res-badge">${actualCpp.toFixed(2)}¢ / pt</span>
-          <div class="res-title">${isGoodDeal ? `Redeem ${qPts.toLocaleString()} Points Instead of Paying ${fmtMoney(qCash)}` : `Pay ${fmtMoney(qCash)} Cash & Save Your Points`}</div>
-          <div class="res-note">${isGoodDeal
-            ? `Getting <strong>${actualCpp.toFixed(2)}¢/pt</strong> beats your ${topProg.name} benchmark (~${targetCpp.toFixed(1)}¢/pt) for this trip.`
-            : `Only getting <strong>${actualCpp.toFixed(2)}¢/pt</strong> (below your ~${targetCpp.toFixed(1)}¢/pt benchmark). Pay cash on your top Tab 1 (Swipe) card and save your points for a higher-value redemption!`}</div>
-        </div>
-      `;
+      const dealTitle = isGoodDeal
+        ? ('Redeem ' + qPts.toLocaleString() + ' Points Instead of Paying ' + fmtMoney(qCash))
+        : ('Pay ' + fmtMoney(qCash) + ' Cash & Save Your Points');
+      const dealNote = isGoodDeal
+        ? ('Getting <strong>' + actualCpp.toFixed(2) + '¢/pt</strong> beats your ' + topProg.name + ' benchmark (~' + targetCpp.toFixed(1) + '¢/pt) for this trip.')
+        : ('Only getting <strong>' + actualCpp.toFixed(2) + '¢/pt</strong> (below your ~' + targetCpp.toFixed(1) + '¢/pt benchmark). Pay cash on your top Tab 1 (Swipe) card and save your points for a higher-value redemption!');
+
+      dealHtml = '<div class="result-box ' + (isGoodDeal ? '' : 'discover') + '" style="margin-bottom:12px;">' +
+        '<span class="res-badge ' + (isGoodDeal ? 'rank-tag-1' : '') + '">' + (isGoodDeal ? '✓ Great Deal — Redeem Points' : '⚠️ Poor Value — Pay Cash') + '</span>' +
+        '<span class="res-badge">' + actualCpp.toFixed(2) + '¢ / pt</span>' +
+        '<div class="res-title">' + dealTitle + '</div>' +
+        '<div class="res-note">' + dealNote + '</div>' +
+      '</div>';
     }
 
-    out.innerHTML = dealHtml + ranked.map((item, i) => `
-      ${i === 1 ? '<div class="divider-label">Other Active Point Balances</div>' : ''}
-      <div class="result-box ${item.prog.cls} ${i ? 'rank-' + Math.min(3, i + 1) : ''}">
-        <span class="res-badge rank-tag-${Math.min(3, i + 1)}">${!item.hasPoints ? '0 Balance' : (i === 0 ? '#1 Burn First' : '#' + (i + 1) + ' Alternative')}</span>
-        <span class="res-badge">~${(item.cpp * 100).toFixed(1)}¢ / pt est.</span>
-        <div class="res-title">${item.prog.name} (${item.bal.toLocaleString()} pts)</div>
-        <div class="res-stats">Est. Redemption Value: ~$${Math.round(item.estVal).toLocaleString()}</div>
-        <div class="res-note">${item.prog.tips[goal]}</div>
-      </div>
-    `).join('');
+    out.innerHTML = dealHtml + ranked.map((item, i) => {
+      const divider = i === 1 ? '<div class="divider-label">Other Active Point Balances</div>' : '';
+      const rankCls = i ? (' rank-' + Math.min(3, i + 1)) : '';
+      const tagCls = 'rank-tag-' + Math.min(3, i + 1);
+      const rankLabel = !item.hasPoints ? '0 Balance' : (i === 0 ? '#1 Burn First' : ('#' + (i + 1) + ' Alternative'));
+      return divider +
+        '<div class="result-box ' + item.prog.cls + rankCls + '">' +
+          '<span class="res-badge ' + tagCls + '">' + rankLabel + '</span>' +
+          '<span class="res-badge">~' + (item.cpp * 100).toFixed(1) + '¢ / pt est.</span>' +
+          '<div class="res-title">' + item.prog.name + ' (' + item.bal.toLocaleString() + ' pts)</div>' +
+          '<div class="res-stats">Est. Redemption Value: ~$' + Math.round(item.estVal).toLocaleString() + '</div>' +
+          '<div class="res-note">' + item.prog.tips[goal] + '</div>' +
+        '</div>';
+    }).join('');
   }
 
-  // =========================================================================
-  // 7. TAB 4 ("4. SHEET") & TAB 5 ("5. WALLET" PERKS & COUNTDOWNS)
-  // =========================================================================
-  function renderTab4() {
+    function renderTab4() {
     const tbody = document.querySelector('#view-sheet tbody');
     if (!tbody) return;
     const rows = [
@@ -1208,8 +1083,11 @@
         const score = mult * c.cpp + (c.portal && c.portal.protectDirectFlight && cat === 'flight_united_direct' ? 0.02 : 0);
         if (score > bestScore) { bestScore = score; best = c; }
       });
-      const note = isCard5Pct(best, cat) ? `Active 5% quarterly category (up to $${best.rotatingConfig.cap.toLocaleString()}/qtr)` : (best.notes[cat] || best.notes.default);
-      return `<tr><td>${label}</td><td><span class="pill ${best.pill}">${best.name.replace('Capital One ', '').replace(' Card', '').replace(' Cash Back', '')}</span></td><td>${note}</td></tr>`;
+      const note = isCard5Pct(best, cat)
+        ? 'Active 5% quarterly category (up to $' + best.rotatingConfig.cap.toLocaleString() + '/qtr)'
+        : (best.notes[cat] || best.notes.default);
+      const shortName = best.name.replace('Capital One ', '').replace(' Card', '').replace(' Cash Back', '');
+      return '<tr><td>' + label + '</td><td><span class="pill ' + best.pill + '">' + shortName + '</span></td><td>' + note + '</td></tr>';
     }).join('');
   }
 
@@ -1223,7 +1101,10 @@
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     let next = new Date(today.getFullYear(), m, d);
     if (next <= today) next = new Date(today.getFullYear() + 1, m, d);
-    return { days: Math.round((next - today) / 86400000), label: next.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) };
+    return {
+      days: Math.round((next - today) / 86400000),
+      label: next.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+    };
   }
 
   function renderAnnivFooter(cardId) {
@@ -1231,18 +1112,26 @@
     const [curM, curD] = md ? md.split('-') : ['', ''];
     const info = calcCountdown(md);
     const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    const mOpts = '<option value="">Month</option>' + months.map((m, idx) => `<option value="${idx + 1}" ${String(idx + 1) === curM ? 'selected' : ''}>${m}</option>`).join('');
+    const mOpts = '<option value="">Month</option>' + months.map((m, idx) =>
+      '<option value="' + (idx + 1) + '" ' + (String(idx + 1) === curM ? 'selected' : '') + '>' + m + '</option>'
+    ).join('');
     let dOpts = '<option value="">Day</option>';
-    for (let d = 1; d <= 31; d++) dOpts += `<option value="${d}" ${String(d) === curD ? 'selected' : ''}>${d}</option>`;
-    const badgeColor = !info ? 'background:#e2e8f0;color:#334155;' : info.days <= 45 ? 'background:#fef3c7;color:#92400e;' : 'background:#dcfce7;color:#166534;';
-    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:0.8rem;">
-      <span style="font-weight:600;color:#475569;">Card Anniversary:</span>
-      <div style="display:flex;align-items:center;gap:6px;">
-        <span style="font-size:0.72rem;font-weight:700;padding:2px 7px;border-radius:99px;${badgeColor}">${info ? `Resets in ${info.days}d (${info.label})` : 'Set Date'}</span>
-        <select data-anniv-m="${cardId}" style="width:auto;padding:4px 6px;font-size:0.8rem;">${mOpts}</select>
-        <select data-anniv-d="${cardId}" style="width:auto;padding:4px 6px;font-size:0.8rem;">${dOpts}</select>
-      </div>
-    </div>`;
+    for (let d = 1; d <= 31; d++) {
+      dOpts += '<option value="' + d + '" ' + (String(d) === curD ? 'selected' : '') + '>' + d + '</option>';
+    }
+    const badgeColor = !info ? 'background:#e2e8f0;color:#334155;'
+      : info.days <= 45 ? 'background:#fef3c7;color:#92400e;'
+      : 'background:#dcfce7;color:#166534;';
+    const badgeText = info ? ('Resets in ' + info.days + 'd (' + info.label + ')') : 'Set Date';
+
+    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:0.8rem;">' +
+      '<span style="font-weight:600;color:#475569;">Card Anniversary:</span>' +
+      '<div style="display:flex;align-items:center;gap:6px;">' +
+        '<span style="font-size:0.72rem;font-weight:700;padding:2px 7px;border-radius:99px;' + badgeColor + '">' + badgeText + '</span>' +
+        '<select data-anniv-m="' + cardId + '" style="width:auto;padding:4px 6px;font-size:0.8rem;">' + mOpts + '</select>' +
+        '<select data-anniv-d="' + cardId + '" style="width:auto;padding:4px 6px;font-size:0.8rem;">' + dOpts + '</select>' +
+      '</div>' +
+    '</div>';
   }
 
   function renderTab5Perks() {
@@ -1257,44 +1146,57 @@
           const noteVal = state.qNotes[p.prefix] || '';
           const calUrl = card.rotatingConfig && card.rotatingConfig.calendarUrl;
           const calLink = calUrl
-            ? `<a href="${calUrl}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-outline" style="padding:3px 8px;font-size:0.72rem;">5% Calendar ↗</a>`
+            ? '<a href="' + calUrl + '" target="_blank" rel="noopener noreferrer" class="btn-sm btn-outline" style="padding:3px 8px;font-size:0.72rem;">5% Calendar ↗</a>'
             : '';
 
-          return `<div style="margin-top:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
-              <label for="qnote_${p.prefix}" style="margin:0;font-size:0.78rem;color:#475569;">Active 5% Categories (Powers Tab 1 ★ Stars):</label>
-              ${calLink}
-            </div>
-            <input type="text" id="qnote_${p.prefix}" data-qnote-prefix="${p.prefix}" value="${noteVal.replace(/"/g, '&quot;')}" placeholder="e.g., Grocery Stores, Gas Stations & Streaming" style="padding:7px 9px;font-size:0.84rem;margin-bottom:8px;" />
-            <div class="res-note" style="margin-bottom:6px;"><strong>${p.label}</strong></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              ${['q1', 'q2', 'q3', 'q4'].map(q => {
-                const k = `${p.prefix}_${q}`;
-                const on = !!state.toggles[k];
-                return `<button type="button" data-toggle-key="${k}" style="padding:4px 10px;border-radius:99px;font-size:0.74rem;font-weight:800;cursor:pointer;border:1px solid ${on ? '#16a34a' : '#fdba74'};background:${on ? '#16a34a' : '#ffedd5'};color:${on ? '#fff' : '#9a3412'};">${q.toUpperCase()}: ${on ? '✓ ACTIVE' : 'ACTIVATE'}</button>`;
-              }).join('')}
-            </div>
-          </div>`;
+          const qButtons = ['q1', 'q2', 'q3', 'q4'].map(q => {
+            const k = p.prefix + '_' + q;
+            const on = !!state.toggles[k];
+            const btnStyle = 'padding:4px 10px;border-radius:99px;font-size:0.74rem;font-weight:800;cursor:pointer;' +
+              (on ? 'border:1px solid #16a34a;background:#16a34a;color:#fff;' : 'border:1px solid #fdba74;background:#ffedd5;color:#9a3412;');
+            return '<button type="button" data-toggle-key="' + k + '" style="' + btnStyle + '">' + q.toUpperCase() + ': ' + (on ? '✓ ACTIVE' : 'ACTIVATE') + '</button>';
+          }).join('');
+
+          return '<div style="margin-top:8px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">' +
+              '<label for="qnote_' + p.prefix + '" style="margin:0;font-size:0.78rem;color:#475569;">Active 5% Categories (Powers Tab 1 ★ Stars):</label>' +
+              calLink +
+            '</div>' +
+            '<input type="text" id="qnote_' + p.prefix + '" data-qnote-prefix="' + p.prefix + '" value="' + escHtml(noteVal) + '" placeholder="e.g., Grocery Stores, Gas Stations & Streaming" style="padding:7px 9px;font-size:0.84rem;margin-bottom:8px;" />' +
+            '<div class="res-note" style="margin-bottom:6px;"><strong>' + p.label + '</strong></div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' + qButtons + '</div>' +
+          '</div>';
         }
-        const isAvail = p.type === 'credit' ? !!(state.credits[card.id] && state.credits[card.id][p.index - 1]) : !!state.toggles[p.key];
-        const attr = p.type === 'credit' ? `data-toggle-cred-card="${card.id}" data-toggle-cred-idx="${p.index - 1}"` : `data-toggle-key="${p.key}"`;
-        const style = isAvail ? 'border:1px solid #86efac;background:#dcfce7;color:#166534;' : 'border:1px solid #cbd5e1;background:#e2e8f0;color:#64748b;';
-        return `<div style="margin-top:8px;font-size:0.86rem;">
-          <button type="button" ${attr} style="padding:3px 9px;border-radius:99px;font-size:0.72rem;font-weight:800;cursor:pointer;margin-right:6px;${style}">${isAvail ? 'AVAILABLE' : 'USED'}</button>
-          <span style="${isAvail ? '' : 'text-decoration:line-through;opacity:0.6;'}">${p.label}</span>
-        </div>`;
+
+        const isAvail = p.type === 'credit'
+          ? !!(state.credits[card.id] && state.credits[card.id][p.index - 1])
+          : !!state.toggles[p.key];
+        const attr = p.type === 'credit'
+          ? ('data-toggle-cred-card="' + card.id + '" data-toggle-cred-idx="' + (p.index - 1) + '"')
+          : ('data-toggle-key="' + p.key + '"');
+        const style = isAvail
+          ? 'border:1px solid #86efac;background:#dcfce7;color:#166534;'
+          : 'border:1px solid #cbd5e1;background:#e2e8f0;color:#64748b;';
+        const spanStyle = isAvail ? '' : 'text-decoration:line-through;opacity:0.6;';
+
+        return '<div style="margin-top:8px;font-size:0.86rem;">' +
+          '<button type="button" ' + attr + ' style="padding:3px 9px;border-radius:99px;font-size:0.72rem;font-weight:800;cursor:pointer;margin-right:6px;' + style + '">' + (isAvail ? 'AVAILABLE' : 'USED') + '</button>' +
+          '<span style="' + spanStyle + '">' + p.label + '</span>' +
+        '</div>';
       }).join('');
 
-      const infoHtml = infoItems.length ? `<div class="res-note" style="margin-top:10px;border-top:1px solid #e2e8f0;padding-top:8px;">
-        ${infoItems.map(i => `• ${i.label}`).join('<br/>')}
-      </div>` : '';
+      const infoHtml = infoItems.length
+        ? '<div class="res-note" style="margin-top:10px;border-top:1px solid #e2e8f0;padding-top:8px;">' +
+            infoItems.map(i => '• ' + i.label).join('<br/>') +
+          '</div>'
+        : '';
 
-      return `<div class="result-box ${card.cls}">
-        <span class="pill ${card.pill}">${card.name}</span>
-        ${bodyHtml}
-        ${infoHtml}
-        ${card.hasAnniv ? renderAnnivFooter(card.id) : ''}
-      </div>`;
+      return '<div class="result-box ' + card.cls + '">' +
+        '<span class="pill ' + card.pill + '">' + card.name + '</span>' +
+        bodyHtml +
+        infoHtml +
+        (card.hasAnniv ? renderAnnivFooter(card.id) : '') +
+      '</div>';
     }).join('');
   }
 
@@ -1306,9 +1208,6 @@
     renderTab5Perks();
   }
 
-  // =========================================================================
-  // 8. UNIFIED EVENT LISTENERS
-  // =========================================================================
   document.getElementById('startSetupBtn').addEventListener('click', () => {
     document.querySelector('.tab[data-tab="perks"]').click();
     const drawer = document.getElementById('walletDrawer');
@@ -1324,8 +1223,8 @@
     if (drawer) drawer.open = false;
     document.querySelector('.tab[data-tab="picker"]').click();
   });
-  
-document.getElementById('modeEverydayBtn').addEventListener('click', () => {
+
+  document.getElementById('modeEverydayBtn').addEventListener('click', () => {
     pickerMode = 'everyday';
     document.getElementById('modeEverydayBtn').style.cssText = 'background:#1e3a8a;color:#fff;text-align:center;';
     document.getElementById('modeTravelBtn').style.cssText = 'background:#fff;color:#1e3a8a;text-align:center;';
@@ -1347,17 +1246,17 @@ document.getElementById('modeEverydayBtn').addEventListener('click', () => {
 
   catSel.addEventListener('change', renderTab1);
   amtInput.addEventListener('input', renderTab1);
-  amtInput.parentElement.addEventListener('click', e => {
+  document.getElementById('amtPresets').addEventListener('click', e => {
     const val = e.target && e.target.getAttribute('data-preset');
     if (val) { amtInput.value = val; renderTab1(); }
   });
-  
+
   document.getElementById('t1CheckBag').addEventListener('change', e => {
     state.checkBag = e.target.checked;
     saveState();
     renderTab1();
   });
-  
+
   document.getElementById('perksContainer').addEventListener('input', e => {
     const prefix = e.target && e.target.getAttribute('data-qnote-prefix');
     if (!prefix) return;
@@ -1368,7 +1267,6 @@ document.getElementById('modeEverydayBtn').addEventListener('click', () => {
     renderTab4();
   });
 
-  // Tab 1 "Mark Used" -> consumes first available credit for that card
   document.getElementById('picker-out').addEventListener('click', e => {
     const cid = e.target && e.target.getAttribute('data-use-cred');
     if (!cid || !state.credits[cid]) return;
@@ -1380,8 +1278,6 @@ document.getElementById('modeEverydayBtn').addEventListener('click', () => {
     }
   });
 
-
-  // Tab 5 Perks, Credits & Anniversary Dates
   document.getElementById('perksContainer').addEventListener('click', e => {
     const tKey = e.target.getAttribute('data-toggle-key');
     if (tKey) { state.toggles[tKey] = !state.toggles[tKey]; saveState('Saved'); renderTab5Perks(); }
@@ -1397,13 +1293,12 @@ document.getElementById('modeEverydayBtn').addEventListener('click', () => {
   document.getElementById('perksContainer').addEventListener('change', e => {
     const cid = e.target.getAttribute('data-anniv-m') || e.target.getAttribute('data-anniv-d');
     if (!cid) return;
-    const mVal = document.querySelector(`[data-anniv-m="${cid}"]`).value;
-    const dVal = document.querySelector(`[data-anniv-d="${cid}"]`).value;
-    if (mVal && dVal) { state.dates[cid] = `${mVal}-${dVal}`; saveState('Anniversary saved'); renderTab5Perks(); }
+    const mVal = document.querySelector('[data-anniv-m="' + cid + '"]').value;
+    const dVal = document.querySelector('[data-anniv-d="' + cid + '"]').value;
+    if (mVal && dVal) { state.dates[cid] = mVal + '-' + dVal; saveState('Anniversary saved'); renderTab5Perks(); }
     else if (!mVal && !dVal) { state.dates[cid] = ''; saveState('Anniversary cleared'); renderTab5Perks(); }
   });
 
-  // Tab 3 Redeem Listeners
   document.getElementById('redeemGoal').addEventListener('change', renderTab3);
   document.getElementById('quoteCash').addEventListener('input', renderTab3);
   document.getElementById('quotePts').addEventListener('input', renderTab3);
@@ -1415,7 +1310,6 @@ document.getElementById('modeEverydayBtn').addEventListener('click', () => {
     renderTab3();
   });
 
-  // Backup & Restore
   document.getElementById('exportBtn').addEventListener('click', () => {
     const code = JSON.stringify(state);
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1435,9 +1329,10 @@ document.getElementById('modeEverydayBtn').addEventListener('click', () => {
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
-  // Boot app
   renderAll();
 })();
 </script>
 </body>
 </html>
+
+
