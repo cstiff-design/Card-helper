@@ -614,41 +614,6 @@
         { type: 'toggle', key: 'amex_dunkin', defaultAvail: true, label: 'Monthly: $7 Dunkin’ Credit' },
         { type: 'toggle', key: 'amex_resy', defaultAvail: true, label: 'Semi-Annual: $50 Resy Credit (Jan–Jun / Jul–Dec)' }
       ]
-    },
-    {
-      id: 'savor', name: 'Capital One Savor', cls: 'discover', pill: 'p-dc',
-      progId: null, unit: 'Cash Back', cpp: 0.01, defaultOn: false,
-      rates: { default: 1, dining: 3, groceries: 3, ent_fitness: 3, bills_streaming_transit: 3 },
-      notes: {
-        default: '1% cash back on general purchases.',
-        dining: '3% cash back on dining.',
-        groceries: '3% cash back at grocery stores.',
-        ent_fitness: '3% cash back on entertainment & streaming.'
-      },
-      portal: {
-        portalName: 'Capital One Travel', hotelMult: 5, flightMult: 1,
-        hotelNote: 'Savor earns 5% cash back on hotels and rental cars booked through Capital One Travel.'
-      }
-    },
-    {
-      id: 'citi_dc', name: 'Citi Double Cash', cls: '', pill: 'p-vx',
-      progId: 'citi', unit: 'ThankYou Points', cpp: 0.01, defaultOn: false,
-      rates: { default: 2 },
-      notes: { default: 'Flat 2% back (1% when you buy + 1% as you pay).' },
-      portal: {
-        portalName: 'Citi Travel', hotelMult: 5, flightMult: 1,
-        hotelNote: 'Earns 5x total ThankYou Points on hotels and rental cars booked through Citi Travel.'
-      }
-    },
-    {
-      id: 'citi_cc', name: 'Citi Custom Cash', cls: '', pill: 'p-vx',
-      progId: 'citi', unit: 'ThankYou Points', cpp: 0.01, defaultOn: false,
-      rates: { default: 1 },
-      notes: { default: 'Earns 5% on your top eligible spend category each billing cycle (up to $500/mo).' },
-      portal: {
-        portalName: 'Citi Travel', hotelMult: 5, flightMult: 1,
-        hotelNote: 'Earns 5x total ThankYou Points on hotels and rental cars booked through Citi Travel.'
-      }
     }
   ];
 
