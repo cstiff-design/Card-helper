@@ -396,6 +396,8 @@
               <input type="checkbox" id="ccIsRotating" />
               <span>Rotating 5% Quarterly Card (like Discover / Freedom Flex)</span>
             </label>
+            <div id="ccRotCapRow" class="hidden">
+              <input type="number" id="ccRotCap" value="1500" min="0" step="100" placeholder="Quarterly 5% Spend Cap ($ e.g. 1500)" style="padding:8px;font-size:0.84rem;" />
             <button type="button" id="saveCustomCardBtn" class="btn-sm" style="background:#16a34a;color:#fff;text-align:center;">Save Card to Wallet</button>
           </div>
         </details>
@@ -1442,6 +1444,8 @@
       const togglePerk = (card.perks || []).find(p => p.type === 'toggle');
       document.getElementById('ccFreePerk').value = togglePerk ? togglePerk.label.replace(/^Annual Perk:\s*/, '') : '';
       document.getElementById('ccIsRotating').checked = !!card.rotatingConfig;
+      document.getElementById('ccRotCapRow').classList.toggle('hidden', !card.rotatingConfig);
+      document.getElementById('ccRotCap').value = card.rotatingConfig ? (card.rotatingConfig.cap || 1500) : 1500;
 
       const saveBtn = document.getElementById('saveCustomCardBtn');
       saveBtn.dataset.editingId = editId;
@@ -1508,6 +1512,10 @@
     } catch (e) { saveState('Invalid backup code'); }
   });
 
+  document.getElementById('ccIsRotating').addEventListener('change', e => {
+  document.getElementById('ccRotCapRow').classList.toggle('hidden', !e.target.checked);
+  });
+  
   document.getElementById('saveCustomCardBtn').addEventListener('click', () => {
     const name = document.getElementById('ccName').value.trim();
     if (!name) { saveState('Enter a card name first'); return; }
@@ -1527,6 +1535,7 @@
     const portalName = document.getElementById('ccPortalName').value.trim() || 'Card Travel Portal';
     const freePerk = document.getElementById('ccFreePerk').value.trim();
     const isRotating = document.getElementById('ccIsRotating').checked;
+    const rotCap = Math.max(0, parseFloat(document.getElementById('ccRotCap').value) || 1500);
 
     const unitMap = {
       vx: ['Venture Miles', 0.01, 'p-vx', ''],
@@ -1574,7 +1583,7 @@
         defaultNote: '',
         calendarUrl: ''
       };
-      perks.unshift({ type: 'quarters', prefix: id, label: 'Quarterly 5% Activation ($1,500/qtr cap):' });
+      perks.unshift({ type: 'quarters', prefix: id, label: 'Quarterly 5% Activation ($' + rotCap.toLocaleString() + '/qtr cap):'  });
       if (state.qNotes[id] === undefined) state.qNotes[id] = '';
     } else {
       delete state.qNotes[id];
