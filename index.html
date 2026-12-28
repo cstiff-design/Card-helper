@@ -1643,6 +1643,8 @@
     document.getElementById('ccPortalName').value = '';
     document.getElementById('ccFreePerk').value = '';
     document.getElementById('ccIsRotating').checked = false;
+    document.getElementById('ccRotCap').value = '1500';
+    document.getElementById('ccRotCapRow').classList.add('hidden');
     delete saveBtn.dataset.editingId;
     saveBtn.textContent = 'Save Card to Wallet';
     const box = document.getElementById('addCardBox');
