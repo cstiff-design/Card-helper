@@ -326,53 +326,70 @@
         <details id="addCardBox" style="margin-top:12px;border-top:1px dashed #cbd5e1;padding-top:10px;">
           <summary style="cursor:pointer;font-size:0.82rem;font-weight:700;color:#1e3a8a;">+ Add Custom Card</summary>
           <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
-            <input type="text" id="ccName" placeholder="Card Name (e.g., Wells Fargo Autograph)" style="padding:8px;font-size:0.86rem;" />
+            <input type="text" id="ccName" placeholder="Card Name (e.g., Hilton Surpass / AA Platinum)" style="padding:8px;font-size:0.86rem;" />
             <div class="row-2">
               <select id="ccProg" style="padding:8px;font-size:0.84rem;">
                 <option value="">Cash Back (1¢/pt)</option>
-                <option value="vx">Capital One Miles</option>
-                <option value="chase">Chase Points</option>
-                <option value="amex">Amex Points</option>
-                <option value="citi">Citi Points</option>
-                <option value="ua">United Miles</option>
-                <option value="delta">Delta Miles</option>
+                <optgroup label="Bank Points">
+                  <option value="vx">Capital One Miles (1¢)</option>
+                  <option value="chase">Chase Points (1.25¢)</option>
+                  <option value="amex">Amex Points (1.2¢)</option>
+                  <option value="citi">Citi Points (1¢)</option>
+                </optgroup>
+                <optgroup label="Hotel Points">
+                  <option value="hyatt">World of Hyatt (2.0¢)</option>
+                  <option value="marriott">Marriott Bonvoy (0.8¢)</option>
+                  <option value="hilton">Hilton Honors (0.5¢)</option>
+                  <option value="ihg">IHG One Rewards (0.5¢)</option>
+                </optgroup>
+                <optgroup label="Airline Miles">
+                  <option value="ua">United Miles (1.2¢)</option>
+                  <option value="delta">Delta Miles (1.2¢)</option>
+                  <option value="aa">American Miles (1.4¢)</option>
+                  <option value="wn">Southwest Points (1.3¢)</option>
+                </optgroup>
               </select>
-              <input type="number" id="ccBase" value="1" min="0" step="0.5" placeholder="Base Rate (e.g. 2)" style="padding:8px;font-size:0.86rem;" />
+              <input type="number" id="ccBase" value="1" min="0" step="0.5" placeholder="Base Rate (e.g. 3)" style="padding:8px;font-size:0.86rem;" />
             </div>
             <div class="row-2">
               <select id="ccBonusCat" style="padding:8px;font-size:0.84rem;">
                 <option value="">Bonus Category #1 (opt.)</option>
+                <option value="hotel_direct">Hotels (Direct Stay)</option>
+                <option value="flight_other_direct">Flights (Direct Airline)</option>
                 <option value="dining">Dining &amp; Restaurants</option>
                 <option value="groceries">Grocery Stores</option>
                 <option value="gas">Gas &amp; EV Charging</option>
                 <option value="drugstores">Drugstores</option>
                 <option value="bills_streaming_transit">Utilities, Streaming &amp; Transit</option>
                 <option value="ent_fitness">Entertainment &amp; Fitness</option>
-                <option value="hotel_direct">Hotels (Direct)</option>
-                <option value="flight_other_direct">Flights (Direct)</option>
                 <option value="rental">Rental Cars</option>
               </select>
-              <input type="number" id="ccBonusRate" value="3" min="0" step="0.5" placeholder="Rate #1 (e.g. 3)" style="padding:8px;font-size:0.86rem;" />
+              <input type="number" id="ccBonusRate" value="3" min="0" step="0.5" placeholder="Rate #1 (e.g. 12)" style="padding:8px;font-size:0.86rem;" />
             </div>
             <div class="row-2">
               <select id="ccBonusCat2" style="padding:8px;font-size:0.84rem;">
                 <option value="">Bonus Category #2 (opt.)</option>
+                <option value="hotel_direct">Hotels (Direct Stay)</option>
+                <option value="flight_other_direct">Flights (Direct Airline)</option>
                 <option value="dining">Dining &amp; Restaurants</option>
                 <option value="groceries">Grocery Stores</option>
                 <option value="gas">Gas &amp; EV Charging</option>
                 <option value="drugstores">Drugstores</option>
                 <option value="bills_streaming_transit">Utilities, Streaming &amp; Transit</option>
                 <option value="ent_fitness">Entertainment &amp; Fitness</option>
-                <option value="hotel_direct">Hotels (Direct)</option>
-                <option value="flight_other_direct">Flights (Direct)</option>
                 <option value="rental">Rental Cars</option>
               </select>
-              <input type="number" id="ccBonusRate2" value="3" min="0" step="0.5" placeholder="Rate #2 (e.g. 3)" style="padding:8px;font-size:0.86rem;" />
+              <input type="number" id="ccBonusRate2" value="3" min="0" step="0.5" placeholder="Rate #2 (e.g. 6)" style="padding:8px;font-size:0.86rem;" />
             </div>
             <div class="row-2">
-              <input type="number" id="ccCreditAmt" placeholder="Annual Portal Credit ($ opt.)" min="0" step="10" style="padding:8px;font-size:0.86rem;" />
-              <input type="text" id="ccPortalName" placeholder="Portal Name (opt.)" style="padding:8px;font-size:0.86rem;" />
+              <input type="text" id="ccAirlineName" placeholder="Free Bag Airline (opt. e.g. American)" style="padding:8px;font-size:0.84rem;" />
+              <input type="number" id="ccBagVal" placeholder="Bag Savings ($ opt. e.g. 70)" min="0" step="5" style="padding:8px;font-size:0.84rem;" />
             </div>
+            <div class="row-2">
+              <input type="number" id="ccCreditAmt" placeholder="Annual Credit ($ opt.)" min="0" step="10" style="padding:8px;font-size:0.84rem;" />
+              <input type="text" id="ccPortalName" placeholder="Credit Where? (e.g. Hilton / Portal)" style="padding:8px;font-size:0.84rem;" />
+            </div>
+            <input type="text" id="ccFreePerk" placeholder="Other Free Perk (opt. e.g. Annual Free Night Cert)" style="padding:8px;font-size:0.84rem;" />
             <button type="button" id="saveCustomCardBtn" class="btn-sm" style="background:#16a34a;color:#fff;text-align:center;">Save Card to Wallet</button>
           </div>
         </details>
@@ -656,7 +673,7 @@
     credits: defaultCredits,
     toggles: defaultToggles,
     dates: {},
-    balances: { vx: 75000, ua: 50000, chase: 50000, amex: 50000, citi: 50000, delta: 50000 }
+    balances: { vx: 75000, ua: 50000, chase: 50000, amex: 50000, citi: 50000, delta: 50000, hyatt: 50000, marriott: 50000, hilton: 50000, ihg: 50000, aa: 50000, wn: 50000 }
   };
 
   let state = Object.assign({}, defaultState);
@@ -1042,6 +1059,66 @@
         intl: 'Transfer 1:1 to Flying Blue, Virgin Atlantic, or Turkish Miles&Smiles for international awards.',
         hotel: 'Transfer to Choice Privileges (1:2 ratio) for high-value Nordic/European or US stays.',
         cash: 'Clean 1.0¢/pt direct deposit or statement credit.'
+       }
+    },
+    {
+      id: 'hyatt', name: 'World of Hyatt Points', cls: '',
+      rates: { domestic: 0.015, intl: 0.015, hotel: 0.020, cash: 0.005 },
+      tips: {
+        domestic: 'Transfer/redeem for Hyatt stays rather than flights (~2.0¢/pt value).',
+        intl: 'Great value at international Park Hyatt, Andaz, and Alila properties.',
+        hotel: 'Top hotel currency: standard award nights regularly yield 1.8¢–2.3¢+ per point.',
+        cash: 'Not redeemable for cash — save for Hyatt free nights.'
+      }
+    },
+    {
+      id: 'marriott', name: 'Marriott Bonvoy Points', cls: '',
+      rates: { domestic: 0.008, intl: 0.008, hotel: 0.008, cash: 0.004 },
+      tips: {
+        domestic: 'Best saved for 5th-Night-Free hotel stays rather than airline transfers.',
+        intl: 'Look for 5th-Night-Free resort redemptions.',
+        hotel: 'Book 5 consecutive award nights to get the 5th night free (~0.8¢–1.0¢/pt).',
+        cash: 'Not redeemable for cash — save for Marriott stays.'
+      }
+    },
+    {
+      id: 'hilton', name: 'Hilton Honors Points', cls: '',
+      rates: { domestic: 0.005, intl: 0.005, hotel: 0.005, cash: 0.003 },
+      tips: {
+        domestic: 'Save for 5th-Night-Free standard room rewards (Silver/Gold/Diamond status).',
+        intl: 'High-end Conrad & Waldorf Astoria standard rooms yield the best value.',
+        hotel: 'Book 5 consecutive standard nights to get the 5th night free (~0.5¢–0.6¢/pt).',
+        cash: 'Not redeemable for cash — save for Hilton stays.'
+      }
+    },
+    {
+      id: 'ihg', name: 'IHG One Rewards Points', cls: '',
+      rates: { domestic: 0.005, intl: 0.005, hotel: 0.005, cash: 0.003 },
+      tips: {
+        domestic: 'Save for 4th-Night-Free award stays if holding an IHG credit card.',
+        intl: 'InterContinental and Kimpton stays with 4th-Night-Free maximize value.',
+        hotel: '4th-Night-Free cardmember perk boosts value from ~0.5¢ to ~0.65¢+/pt.',
+        cash: 'Not redeemable for cash — save for IHG stays.'
+      }
+    },
+    {
+      id: 'aa', name: 'American AAdvantage Miles', cls: 'united',
+      rates: { domestic: 0.014, intl: 0.018, hotel: 0.006, cash: 0.005 },
+      tips: {
+        domestic: 'Look for Web Special economy awards on AA.com (often 6k–10k one-way).',
+        intl: 'Redeem for Japan Airlines (JAL) or Qatar Qsuites business class with low fees.',
+        hotel: 'Poor value via AA Hotels — save miles for AA or Oneworld flights.',
+        cash: 'Not redeemable for cash — save for flights.'
+      }
+    },
+    {
+      id: 'wn', name: 'Southwest Rapid Rewards', cls: '',
+      rates: { domestic: 0.013, intl: 0.013, hotel: 0.006, cash: 0.005 },
+      tips: {
+        domestic: 'Points are tied closely to cash fares (~1.3¢–1.4¢/pt) with zero change fees.',
+        intl: 'Great for Mexico, Caribbean, and Central America Wanna Get Away fares.',
+        hotel: 'Poor value on hotels — save for Southwest flights.',
+        cash: 'Not redeemable for cash — save for flights.'
       }
     }
   ];
@@ -1411,7 +1488,7 @@
     } catch (e) { saveState('Invalid backup code'); }
   });
 
-    document.getElementById('saveCustomCardBtn').addEventListener('click', () => {
+  document.getElementById('saveCustomCardBtn').addEventListener('click', () => {
     const name = document.getElementById('ccName').value.trim();
     if (!name) { saveState('Enter a card name first'); return; }
 
@@ -1421,16 +1498,25 @@
     const bonusRate1 = Math.max(0, parseFloat(document.getElementById('ccBonusRate').value) || 0);
     const bonusCat2 = document.getElementById('ccBonusCat2').value;
     const bonusRate2 = Math.max(0, parseFloat(document.getElementById('ccBonusRate2').value) || 0);
+    const airlineName = document.getElementById('ccAirlineName').value.trim();
+    const bagVal = Math.max(0, parseFloat(document.getElementById('ccBagVal').value) || 0);
     const creditAmt = Math.max(0, parseFloat(document.getElementById('ccCreditAmt').value) || 0);
     const portalName = document.getElementById('ccPortalName').value.trim() || 'Card Travel Portal';
+    const freePerk = document.getElementById('ccFreePerk').value.trim();
 
     const unitMap = {
       vx: ['Venture Miles', 0.01, 'p-vx', ''],
       chase: ['Chase Points', 0.0125, 'p-vx', ''],
       amex: ['Amex Points', 0.012, 'p-dc', 'discover'],
       citi: ['ThankYou Points', 0.01, 'p-vx', ''],
+      hyatt: ['Hyatt Points', 0.02, 'p-vx', ''],
+      marriott: ['Marriott Points', 0.008, 'p-vx', ''],
+      hilton: ['Hilton Points', 0.005, 'p-vx', ''],
+      ihg: ['IHG Points', 0.005, 'p-vx', ''],
       ua: ['United Miles', 0.012, 'p-ua', 'united'],
-      delta: ['Delta Miles', 0.012, 'p-vx', '']
+      delta: ['Delta Miles', 0.012, 'p-vx', ''],
+      aa: ['American Miles', 0.014, 'p-ua', 'united'],
+      wn: ['Southwest Points', 0.013, 'p-vx', '']
     };
     const [unit, cpp, pill, cls] = progId ? unitMap[progId] : ['Cash Back', 0.01, 'p-dc', 'discover'];
 
@@ -1447,10 +1533,25 @@
       notes[bonusCat2] = bonusRate2 + 'x bonus category rate.';
     }
 
+    const perks = [];
     const newCard = {
-      id, name, cls, pill, progId, unit, cpp, isCustom: true, hasAnniv: creditAmt > 0,
+      id, name, cls, pill, progId, unit, cpp, isCustom: true,
+      hasAnniv: (creditAmt > 0 || freePerk.length > 0),
       rates, notes
     };
+
+    if (airlineName && bagVal > 0) {
+      const flightRate = rates.flight_other_direct || baseRate;
+      newCard.airlineBenefit = {
+        airline: airlineName,
+        directLabel: 'Direct on ' + airlineName + '.com',
+        bagValue: bagVal,
+        boardingValue: 15,
+        bagNote: flightRate + 'x on ' + airlineName + ' + free checked bag (~' + fmtMoney(bagVal) + ' saved) & priority boarding.',
+        noBagNote: flightRate + 'x on ' + airlineName + ' + priority boarding (no checked bag).'
+      };
+      perks.push({ type: 'info', label: 'Ongoing: Free 1st checked bag (~' + fmtMoney(bagVal) + ' saved) & priority boarding on ' + escHtml(airlineName) + '.' });
+    }
 
     if (creditAmt > 0) {
       newCard.portal = {
@@ -1460,26 +1561,36 @@
         creditAmount: creditAmt,
         creditCount: 1,
         creditAppliesTo: ['resort'],
-        creditNote: 'Book via ' + portalName + ' to use your ' + fmtMoney(creditAmt) + ' annual travel credit.'
+        creditNote: 'Book via ' + portalName + ' to use your ' + fmtMoney(creditAmt) + ' annual credit.'
       };
-      newCard.perks = [
-        { type: 'credit', index: 1, label: 'Anniversary: ' + fmtMoney(creditAmt) + ' Travel Credit (' + escHtml(portalName) + ')' }
-      ];
+      perks.push({ type: 'credit', index: 1, label: 'Anniversary: ' + fmtMoney(creditAmt) + ' Credit (' + escHtml(portalName) + ')' });
       state.credits[id] = [true];
     }
+
+    if (freePerk) {
+      const toggleKey = id + '_perk1';
+      perks.push({ type: 'toggle', key: toggleKey, defaultAvail: true, label: 'Annual Perk: ' + escHtml(freePerk) });
+      state.toggles[toggleKey] = true;
+    }
+
+    if (perks.length > 0) newCard.perks = perks;
 
     state.customCards = (state.customCards || []).concat(newCard);
     if (!state.wallet.includes(id)) state.wallet.push(id);
 
     renderWalletChecklist();
     document.getElementById('ccName').value = '';
+    document.getElementById('ccAirlineName').value = '';
+    document.getElementById('ccBagVal').value = '';
     document.getElementById('ccCreditAmt').value = '';
     document.getElementById('ccPortalName').value = '';
+    document.getElementById('ccFreePerk').value = '';
     document.getElementById('addCardBox').open = false;
 
     saveState('Added ' + name + '!');
     renderAll();
   });
+
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
