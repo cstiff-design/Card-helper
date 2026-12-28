@@ -1336,15 +1336,23 @@
           '</div>'
         : '';
 
-    return '<div class="result-box ' + card.cls + '">' +
-     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
-       '<span class="pill ' + card.pill + '">' + escHtml(card.name) + '</span>' +
-       (card.isCustom ? '<button type="button" data-delete-custom="' + card.id + '" class="btn-sm btn-outline" style="padding:2px 7px;font-size:0.7rem;color:#b91c1c;border-color:#fca5a5;">Delete</button>' : '') +
-     '</div>' +
+      const customBtns = card.isCustom
+        ? '<div style="display:flex;gap:6px;">' +
+            '<button type="button" data-edit-custom="' + card.id + '" class="btn-sm btn-outline" style="padding:2px 7px;font-size:0.7rem;">Edit</button>' +
+            '<button type="button" data-delete-custom="' + card.id + '" class="btn-sm btn-outline" style="padding:2px 7px;font-size:0.7rem;color:#b91c1c;border-color:#fca5a5;">Delete</button>' +
+          '</div>'
+        : '';
+
+      return '<div class="result-box ' + card.cls + '">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+          '<span class="pill ' + card.pill + '">' + escHtml(card.name) + '</span>' +
+          customBtns +
+        '</div>' +
         bodyHtml +
         infoHtml +
         (card.hasAnniv ? renderAnnivFooter(card.id) : '') +
       '</div>';
+
     }).join('');
   }
 
@@ -1440,11 +1448,50 @@
       saveState('Saved');
       renderAll();
     }
+    const editId = e.target.getAttribute('data-edit-custom');
+    if (editId) {
+      const card = (state.customCards || []).find(c => c.id === editId);
+      if (!card) return;
+
+      document.getElementById('ccName').value = card.name || '';
+      document.getElementById('ccProg').value = card.progId || '';
+      document.getElementById('ccBase').value = card.rates.default || 1;
+
+      const bonusEntries = Object.entries(card.rates).filter(([k]) => k !== 'default');
+      document.getElementById('ccBonusCat').value = bonusEntries[0] ? bonusEntries[0][0] : '';
+      document.getElementById('ccBonusRate').value = bonusEntries[0] ? bonusEntries[0][1] : 3;
+      document.getElementById('ccBonusCat2').value = bonusEntries[1] ? bonusEntries[1][0] : '';
+      document.getElementById('ccBonusRate2').value = bonusEntries[1] ? bonusEntries[1][1] : 3;
+
+      document.getElementById('ccAirlineName').value = card.airlineBenefit ? card.airlineBenefit.airline : '';
+      document.getElementById('ccBagVal').value = card.airlineBenefit ? card.airlineBenefit.bagValue : '';
+      document.getElementById('ccCreditAmt').value = card.portal ? card.portal.creditAmount : '';
+      document.getElementById('ccPortalName').value = card.portal ? card.portal.portalName : '';
+
+      const togglePerk = (card.perks || []).find(p => p.type === 'toggle');
+      document.getElementById('ccFreePerk').value = togglePerk ? togglePerk.label.replace(/^Annual Perk:\s*/, '') : '';
+
+      const saveBtn = document.getElementById('saveCustomCardBtn');
+      saveBtn.dataset.editingId = editId;
+      saveBtn.textContent = 'Update Card';
+
+      document.getElementById('walletDrawer').open = true;
+      const box = document.getElementById('addCardBox');
+      box.open = true;
+      box.querySelector('summary').textContent = '✎ Editing: ' + card.name;
+      box.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
     const delId = e.target.getAttribute('data-delete-custom');
     if (delId) {
       state.customCards = (state.customCards || []).filter(c => c.id !== delId);
       state.wallet = state.wallet.filter(id => id !== delId);
       delete state.credits[delId];
+      if (document.getElementById('saveCustomCardBtn').dataset.editingId === delId) {
+        delete document.getElementById('saveCustomCardBtn').dataset.editingId;
+        document.getElementById('saveCustomCardBtn').textContent = 'Save Card to Wallet';
+        document.querySelector('#addCardBox summary').textContent = '+ Add Custom Card';
+      }
       renderWalletChecklist();
       saveState('Custom card deleted');
       renderAll();
@@ -1492,6 +1539,9 @@
     const name = document.getElementById('ccName').value.trim();
     if (!name) { saveState('Enter a card name first'); return; }
 
+    const saveBtn = document.getElementById('saveCustomCardBtn');
+    const editingId = saveBtn.dataset.editingId || '';
+
     const progId = document.getElementById('ccProg').value || null;
     const baseRate = Math.max(0, parseFloat(document.getElementById('ccBase').value) || 1);
     const bonusCat1 = document.getElementById('ccBonusCat').value;
@@ -1520,7 +1570,7 @@
     };
     const [unit, cpp, pill, cls] = progId ? unitMap[progId] : ['Cash Back', 0.01, 'p-dc', 'discover'];
 
-    const id = 'custom_' + Date.now();
+    const id = editingId || ('custom_' + Date.now());
     const rates = { default: baseRate };
     const notes = { default: baseRate + 'x on general everyday spend.' };
 
@@ -1564,19 +1614,27 @@
         creditNote: 'Book via ' + portalName + ' to use your ' + fmtMoney(creditAmt) + ' annual credit.'
       };
       perks.push({ type: 'credit', index: 1, label: 'Anniversary: ' + fmtMoney(creditAmt) + ' Credit (' + escHtml(portalName) + ')' });
-      state.credits[id] = [true];
+      if (!state.credits[id]) state.credits[id] = [true];
+    } else {
+      delete state.credits[id];
     }
 
     if (freePerk) {
       const toggleKey = id + '_perk1';
       perks.push({ type: 'toggle', key: toggleKey, defaultAvail: true, label: 'Annual Perk: ' + escHtml(freePerk) });
-      state.toggles[toggleKey] = true;
+      if (state.toggles[toggleKey] === undefined) state.toggles[toggleKey] = true;
+    } else {
+      delete state.toggles[id + '_perk1'];
     }
 
     if (perks.length > 0) newCard.perks = perks;
 
-    state.customCards = (state.customCards || []).concat(newCard);
-    if (!state.wallet.includes(id)) state.wallet.push(id);
+    if (editingId) {
+      state.customCards = (state.customCards || []).map(c => c.id === editingId ? newCard : c);
+    } else {
+      state.customCards = (state.customCards || []).concat(newCard);
+      if (!state.wallet.includes(id)) state.wallet.push(id);
+    }
 
     renderWalletChecklist();
     document.getElementById('ccName').value = '';
@@ -1585,9 +1643,13 @@
     document.getElementById('ccCreditAmt').value = '';
     document.getElementById('ccPortalName').value = '';
     document.getElementById('ccFreePerk').value = '';
-    document.getElementById('addCardBox').open = false;
+    delete saveBtn.dataset.editingId;
+    saveBtn.textContent = 'Save Card to Wallet';
+    const box = document.getElementById('addCardBox');
+    box.querySelector('summary').textContent = '+ Add Custom Card';
+    box.open = false;
 
-    saveState('Added ' + name + '!');
+    saveState(editingId ? ('Updated ' + name + '!') : ('Added ' + name + '!'));
     renderAll();
   });
 
