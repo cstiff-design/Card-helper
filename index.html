@@ -326,7 +326,7 @@
         <details id="addCardBox" style="margin-top:12px;border-top:1px dashed #cbd5e1;padding-top:10px;">
           <summary style="cursor:pointer;font-size:0.82rem;font-weight:700;color:#1e3a8a;">+ Add Custom Card</summary>
           <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
-            <input type="text" id="ccName" placeholder="Card Name (e.g., Hilton Surpass / AA Platinum)" style="padding:8px;font-size:0.86rem;" />
+            <input type="text" id="ccName" placeholder="Card Name (e.g., Marriott Boundless / AA Platinum)" style="padding:8px;font-size:0.86rem;" />
             <div class="row-2">
               <select id="ccProg" style="padding:8px;font-size:0.84rem;">
                 <option value="">Cash Back (1¢/pt)</option>
@@ -349,7 +349,7 @@
                   <option value="wn">Southwest Points (1.3¢)</option>
                 </optgroup>
               </select>
-              <input type="number" id="ccBase" value="1" min="0" step="0.5" placeholder="Base Rate (e.g. 3)" style="padding:8px;font-size:0.86rem;" />
+              <input type="number" id="ccBase" value="1" min="0" step="0.5" placeholder="Base Rate (e.g. 2)" style="padding:8px;font-size:0.86rem;" />
             </div>
             <div class="row-2">
               <select id="ccBonusCat" style="padding:8px;font-size:0.84rem;">
@@ -364,7 +364,7 @@
                 <option value="ent_fitness">Entertainment &amp; Fitness</option>
                 <option value="rental">Rental Cars</option>
               </select>
-              <input type="number" id="ccBonusRate" value="3" min="0" step="0.5" placeholder="Rate #1 (e.g. 12)" style="padding:8px;font-size:0.86rem;" />
+              <input type="number" id="ccBonusRate" value="3" min="0" step="0.5" placeholder="Rate #1 (e.g. 6)" style="padding:8px;font-size:0.86rem;" />
             </div>
             <div class="row-2">
               <select id="ccBonusCat2" style="padding:8px;font-size:0.84rem;">
@@ -379,7 +379,7 @@
                 <option value="ent_fitness">Entertainment &amp; Fitness</option>
                 <option value="rental">Rental Cars</option>
               </select>
-              <input type="number" id="ccBonusRate2" value="3" min="0" step="0.5" placeholder="Rate #2 (e.g. 6)" style="padding:8px;font-size:0.86rem;" />
+              <input type="number" id="ccBonusRate2" value="3" min="0" step="0.5" placeholder="Rate #2 (e.g. 3)" style="padding:8px;font-size:0.86rem;" />
             </div>
             <div class="row-2">
               <input type="text" id="ccAirlineName" placeholder="Free Bag Airline (opt. e.g. American)" style="padding:8px;font-size:0.84rem;" />
@@ -390,6 +390,10 @@
               <input type="text" id="ccPortalName" placeholder="Credit Where? (e.g. Hilton / Portal)" style="padding:8px;font-size:0.84rem;" />
             </div>
             <input type="text" id="ccFreePerk" placeholder="Other Free Perk (opt. e.g. Annual Free Night Cert)" style="padding:8px;font-size:0.84rem;" />
+            <label class="check-row" style="margin-top:4px;font-size:0.82rem;">
+              <input type="checkbox" id="ccIsRotating" />
+              <span>Rotating 5% Quarterly Card (like Discover / Freedom Flex)</span>
+            </label>
             <button type="button" id="saveCustomCardBtn" class="btn-sm" style="background:#16a34a;color:#fff;text-align:center;">Save Card to Wallet</button>
           </div>
         </details>
@@ -1245,7 +1249,7 @@
   }
 
   function renderTab5Perks() {
-      const activeCards = getAllCards().filter(c => state.wallet.includes(c.id) && (c.perks || c.hasAnniv));
+      const activeCards = getAllCards().filter(c => state.wallet.includes(c.id) && (c.perks || c.hasAnniv || c.isCustom));
     document.getElementById('perksContainer').innerHTML = activeCards.map(card => {
       const perks = card.perks || [];
       const interactiveItems = perks.filter(p => p.type !== 'info');
@@ -1435,6 +1439,7 @@
 
       const togglePerk = (card.perks || []).find(p => p.type === 'toggle');
       document.getElementById('ccFreePerk').value = togglePerk ? togglePerk.label.replace(/^Annual Perk:\s*/, '') : '';
+      document.getElementById('ccIsRotating').checked = !!card.rotatingConfig;
 
       const saveBtn = document.getElementById('saveCustomCardBtn');
       saveBtn.dataset.editingId = editId;
@@ -1452,6 +1457,7 @@
       state.customCards = (state.customCards || []).filter(c => c.id !== delId);
       state.wallet = state.wallet.filter(id => id !== delId);
       delete state.credits[delId];
+      delete state.qNotes[delId];
       if (document.getElementById('saveCustomCardBtn').dataset.editingId === delId) {
         delete document.getElementById('saveCustomCardBtn').dataset.editingId;
         document.getElementById('saveCustomCardBtn').textContent = 'Save Card to Wallet';
@@ -1518,6 +1524,7 @@
     const creditAmt = Math.max(0, parseFloat(document.getElementById('ccCreditAmt').value) || 0);
     const portalName = document.getElementById('ccPortalName').value.trim() || 'Card Travel Portal';
     const freePerk = document.getElementById('ccFreePerk').value.trim();
+    const isRotating = document.getElementById('ccIsRotating').checked;
 
     const unitMap = {
       vx: ['Venture Miles', 0.01, 'p-vx', ''],
@@ -1554,6 +1561,22 @@
       hasAnniv: (creditAmt > 0 || freePerk.length > 0),
       rates, notes
     };
+
+    if (isRotating) {
+      const shortName = name.split(' ')[0] || name;
+      newCard.rotatingConfig = {
+        key: id,
+        shortName: shortName,
+        mult: 5,
+        cap: 1500,
+        defaultNote: '',
+        calendarUrl: ''
+      };
+      perks.unshift({ type: 'quarters', prefix: id, label: 'Quarterly 5% Activation ($1,500/qtr cap):' });
+      if (state.qNotes[id] === undefined) state.qNotes[id] = '';
+    } else {
+      delete state.qNotes[id];
+    }
 
     if (airlineName && bagVal > 0) {
       const flightRate = rates.flight_other_direct || baseRate;
@@ -1608,6 +1631,7 @@
     document.getElementById('ccCreditAmt').value = '';
     document.getElementById('ccPortalName').value = '';
     document.getElementById('ccFreePerk').value = '';
+    document.getElementById('ccIsRotating').checked = false;
     delete saveBtn.dataset.editingId;
     saveBtn.textContent = 'Save Card to Wallet';
     const box = document.getElementById('addCardBox');
