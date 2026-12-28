@@ -322,6 +322,60 @@
         </summary>
         <div class="res-note" style="margin:8px 0;">Only checked cards appear across all 4 tabs.</div>
         <div id="walletChecklist" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;"></div>
+
+        <details id="addCardBox" style="margin-top:12px;border-top:1px dashed #cbd5e1;padding-top:10px;">
+          <summary style="cursor:pointer;font-size:0.82rem;font-weight:700;color:#1e3a8a;">+ Add Custom Card</summary>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+            <input type="text" id="ccName" placeholder="Card Name (e.g., Wells Fargo Autograph)" style="padding:8px;font-size:0.86rem;" />
+            <div class="row-2">
+              <select id="ccProg" style="padding:8px;font-size:0.84rem;">
+                <option value="">Cash Back (1¢/pt)</option>
+                <option value="vx">Capital One Miles</option>
+                <option value="chase">Chase Points</option>
+                <option value="amex">Amex Points</option>
+                <option value="citi">Citi Points</option>
+                <option value="ua">United Miles</option>
+                <option value="delta">Delta Miles</option>
+              </select>
+              <input type="number" id="ccBase" value="1" min="0" step="0.5" placeholder="Base Rate (e.g. 2)" style="padding:8px;font-size:0.86rem;" />
+            </div>
+            <div class="row-2">
+              <select id="ccBonusCat" style="padding:8px;font-size:0.84rem;">
+                <option value="">Bonus Category #1 (opt.)</option>
+                <option value="dining">Dining &amp; Restaurants</option>
+                <option value="groceries">Grocery Stores</option>
+                <option value="gas">Gas &amp; EV Charging</option>
+                <option value="drugstores">Drugstores</option>
+                <option value="bills_streaming_transit">Utilities, Streaming &amp; Transit</option>
+                <option value="ent_fitness">Entertainment &amp; Fitness</option>
+                <option value="hotel_direct">Hotels (Direct)</option>
+                <option value="flight_other_direct">Flights (Direct)</option>
+                <option value="rental">Rental Cars</option>
+              </select>
+              <input type="number" id="ccBonusRate" value="3" min="0" step="0.5" placeholder="Rate #1 (e.g. 3)" style="padding:8px;font-size:0.86rem;" />
+            </div>
+            <div class="row-2">
+              <select id="ccBonusCat2" style="padding:8px;font-size:0.84rem;">
+                <option value="">Bonus Category #2 (opt.)</option>
+                <option value="dining">Dining &amp; Restaurants</option>
+                <option value="groceries">Grocery Stores</option>
+                <option value="gas">Gas &amp; EV Charging</option>
+                <option value="drugstores">Drugstores</option>
+                <option value="bills_streaming_transit">Utilities, Streaming &amp; Transit</option>
+                <option value="ent_fitness">Entertainment &amp; Fitness</option>
+                <option value="hotel_direct">Hotels (Direct)</option>
+                <option value="flight_other_direct">Flights (Direct)</option>
+                <option value="rental">Rental Cars</option>
+              </select>
+              <input type="number" id="ccBonusRate2" value="3" min="0" step="0.5" placeholder="Rate #2 (e.g. 3)" style="padding:8px;font-size:0.86rem;" />
+            </div>
+            <div class="row-2">
+              <input type="number" id="ccCreditAmt" placeholder="Annual Portal Credit ($ opt.)" min="0" step="10" style="padding:8px;font-size:0.86rem;" />
+              <input type="text" id="ccPortalName" placeholder="Portal Name (opt.)" style="padding:8px;font-size:0.86rem;" />
+            </div>
+            <button type="button" id="saveCustomCardBtn" class="btn-sm" style="background:#16a34a;color:#fff;text-align:center;">Save Card to Wallet</button>
+          </div>
+        </details>
         <button type="button" id="finishSetupBtn" style="margin-top:10px;width:100%;background:#1e3a8a;color:#fff;border:none;border-radius:8px;padding:8px;font-size:0.82rem;font-weight:700;cursor:pointer;">Done — Save Wallet &amp; Start →</button>
       </details>
       <div id="perksContainer"></div>
@@ -596,6 +650,7 @@
   const defaultState = {
     setupDone: false,
     wallet: CARD_CATALOG.filter(c => c.defaultOn).map(c => c.id),
+    customCards: [],
     qNotes: defaultQNotes,
     checkBag: true,
     credits: defaultCredits,
@@ -643,18 +698,31 @@
     return arr.filter(Boolean).length;
   }
   
+    function getAllCards() {
+    return CARD_CATALOG.concat(state.customCards || []);
+  }
+
+  function renderWalletChecklist() {
+    walletBox.innerHTML = getAllCards().map(c => {
+      const shortName = escHtml(c.name.replace('Capital One ', '').replace(' Card', '').replace(' Cash Back', ''));
+      const checked = state.wallet.includes(c.id) ? 'checked' : '';
+      return '<label class="check-row" style="margin-top:4px;font-size:0.84rem;">' +
+        '<input type="checkbox" data-card-toggle="' + c.id + '" ' + checked + ' />' +
+        '<span>' + shortName + '</span>' +
+      '</label>';
+    }).join('');
+    document.getElementById('walletSummaryCount').textContent =
+      state.wallet.length + ' card' + (state.wallet.length === 1 ? '' : 's') + ' selected';
+  }
+  
   const tabBar = document.querySelector('.tabs');
   document.getElementById('firstTimeBanner').classList.toggle('hidden', state.setupDone);
   document.getElementById('walletDrawer').open = !state.setupDone;
   document.getElementById('walletSummaryCount').textContent = `${state.wallet.length} cards selected`;
 
   const walletBox = document.getElementById('walletChecklist');
-  walletBox.innerHTML = CARD_CATALOG.map(c => `
-    <label class="check-row" style="margin-top:4px;font-size:0.84rem;">
-      <input type="checkbox" data-card-toggle="${c.id}" ${state.wallet.includes(c.id) ? 'checked' : ''} />
-      <span>${c.name.replace('Capital One ', '').replace(' Card', '').replace(' Cash Back', '')}</span>
-    </label>
-  `).join('');
+  renderWalletChecklist();
+
 
   walletBox.addEventListener('change', e => {
     const id = e.target && e.target.getAttribute('data-card-toggle');
@@ -719,8 +787,8 @@
   };
 
   function getActiveRotatingCards() {
-    return CARD_CATALOG.filter(c => state.wallet.includes(c.id) && c.rotatingConfig);
-  }
+  return getAllCards().filter(c => state.wallet.includes(c.id) && c.rotatingConfig);
+}
 
   function isCard5Pct(card, cat) {
     if (!card.rotatingConfig || !state.wallet.includes(card.id)) return false;
@@ -758,7 +826,7 @@
 
     const cat = catSel.value;
     const amt = Math.max(0, parseFloat(amtInput.value) || 0);
-    const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id));
+    const activeCards = getAllCards().filter(c => state.wallet.includes(c.id));
 
     const bagCards = activeCards.filter(c => c.airlineBenefit);
     const bagRow = document.getElementById('t1BagRow');
@@ -980,7 +1048,7 @@
 
   function renderTab3() {
     const goal = document.getElementById('redeemGoal').value;
-    const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id));
+    const activeCards = getAllCards().filter(c => state.wallet.includes(c.id));
     const activeProgIds = [...new Set(activeCards.map(c => c.progId).filter(Boolean))];
     const activeProgs = POINT_PROGRAMS.filter(p => activeProgIds.includes(p.id));
     const balBox = document.getElementById('activeBalancesBox');
@@ -1074,7 +1142,7 @@
       ['Big Electronics', 'electronics'],
       ['General Retail & Everyday', 'general_retail']
     ];
-    const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id));
+    const activeCards = getAllCards().filter(c => state.wallet.includes(c.id));
     tbody.innerHTML = rows.map(([label, cat]) => {
       let best = activeCards[0];
       let bestScore = -1;
@@ -1135,7 +1203,7 @@
   }
 
   function renderTab5Perks() {
-    const activeCards = CARD_CATALOG.filter(c => state.wallet.includes(c.id) && (c.perks || c.hasAnniv));
+      const activeCards = getAllCards().filter(c => state.wallet.includes(c.id) && (c.perks || c.hasAnniv));
     document.getElementById('perksContainer').innerHTML = activeCards.map(card => {
       const perks = card.perks || [];
       const interactiveItems = perks.filter(p => p.type !== 'info');
@@ -1191,8 +1259,11 @@
           '</div>'
         : '';
 
-      return '<div class="result-box ' + card.cls + '">' +
-        '<span class="pill ' + card.pill + '">' + card.name + '</span>' +
+    return '<div class="result-box ' + card.cls + '">' +
+     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+       '<span class="pill ' + card.pill + '">' + escHtml(card.name) + '</span>' +
+       (card.isCustom ? '<button type="button" data-delete-custom="' + card.id + '" class="btn-sm btn-outline" style="padding:2px 7px;font-size:0.7rem;color:#b91c1c;border-color:#fca5a5;">Delete</button>' : '') +
+     '</div>' +
         bodyHtml +
         infoHtml +
         (card.hasAnniv ? renderAnnivFooter(card.id) : '') +
@@ -1280,12 +1351,25 @@
 
   document.getElementById('perksContainer').addEventListener('click', e => {
     const tKey = e.target.getAttribute('data-toggle-key');
-    if (tKey) { state.toggles[tKey] = !state.toggles[tKey]; saveState('Saved'); renderTab5Perks(); }
+    if (tKey) {
+      state.toggles[tKey] = !state.toggles[tKey];
+      saveState('Saved');
+      renderTab5Perks();
+    }
     const cCard = e.target.getAttribute('data-toggle-cred-card');
     if (cCard) {
       const idx = parseInt(e.target.getAttribute('data-toggle-cred-idx'), 10);
       state.credits[cCard][idx] = !state.credits[cCard][idx];
       saveState('Saved');
+      renderAll();
+    }
+    const delId = e.target.getAttribute('data-delete-custom');
+    if (delId) {
+      state.customCards = (state.customCards || []).filter(c => c.id !== delId);
+      state.wallet = state.wallet.filter(id => id !== delId);
+      delete state.credits[delId];
+      renderWalletChecklist();
+      saveState('Custom card deleted');
       renderAll();
     }
   });
@@ -1327,6 +1411,76 @@
     } catch (e) { saveState('Invalid backup code'); }
   });
 
+    document.getElementById('saveCustomCardBtn').addEventListener('click', () => {
+    const name = document.getElementById('ccName').value.trim();
+    if (!name) { saveState('Enter a card name first'); return; }
+
+    const progId = document.getElementById('ccProg').value || null;
+    const baseRate = Math.max(0, parseFloat(document.getElementById('ccBase').value) || 1);
+    const bonusCat1 = document.getElementById('ccBonusCat').value;
+    const bonusRate1 = Math.max(0, parseFloat(document.getElementById('ccBonusRate').value) || 0);
+    const bonusCat2 = document.getElementById('ccBonusCat2').value;
+    const bonusRate2 = Math.max(0, parseFloat(document.getElementById('ccBonusRate2').value) || 0);
+    const creditAmt = Math.max(0, parseFloat(document.getElementById('ccCreditAmt').value) || 0);
+    const portalName = document.getElementById('ccPortalName').value.trim() || 'Card Travel Portal';
+
+    const unitMap = {
+      vx: ['Venture Miles', 0.01, 'p-vx', ''],
+      chase: ['Chase Points', 0.0125, 'p-vx', ''],
+      amex: ['Amex Points', 0.012, 'p-dc', 'discover'],
+      citi: ['ThankYou Points', 0.01, 'p-vx', ''],
+      ua: ['United Miles', 0.012, 'p-ua', 'united'],
+      delta: ['Delta Miles', 0.012, 'p-vx', '']
+    };
+    const [unit, cpp, pill, cls] = progId ? unitMap[progId] : ['Cash Back', 0.01, 'p-dc', 'discover'];
+
+    const id = 'custom_' + Date.now();
+    const rates = { default: baseRate };
+    const notes = { default: baseRate + 'x on general everyday spend.' };
+
+    if (bonusCat1 && bonusRate1 > baseRate) {
+      rates[bonusCat1] = bonusRate1;
+      notes[bonusCat1] = bonusRate1 + 'x bonus category rate.';
+    }
+    if (bonusCat2 && bonusRate2 > baseRate) {
+      rates[bonusCat2] = bonusRate2;
+      notes[bonusCat2] = bonusRate2 + 'x bonus category rate.';
+    }
+
+    const newCard = {
+      id, name, cls, pill, progId, unit, cpp, isCustom: true, hasAnniv: creditAmt > 0,
+      rates, notes
+    };
+
+    if (creditAmt > 0) {
+      newCard.portal = {
+        portalName,
+        hotelMult: rates.hotel_direct || baseRate,
+        flightMult: rates.flight_other_direct || baseRate,
+        creditAmount: creditAmt,
+        creditCount: 1,
+        creditAppliesTo: ['resort'],
+        creditNote: 'Book via ' + portalName + ' to use your ' + fmtMoney(creditAmt) + ' annual travel credit.'
+      };
+      newCard.perks = [
+        { type: 'credit', index: 1, label: 'Anniversary: ' + fmtMoney(creditAmt) + ' Travel Credit (' + escHtml(portalName) + ')' }
+      ];
+      state.credits[id] = [true];
+    }
+
+    state.customCards = (state.customCards || []).concat(newCard);
+    if (!state.wallet.includes(id)) state.wallet.push(id);
+
+    renderWalletChecklist();
+    document.getElementById('ccName').value = '';
+    document.getElementById('ccCreditAmt').value = '';
+    document.getElementById('ccPortalName').value = '';
+    document.getElementById('addCardBox').open = false;
+
+    saveState('Added ' + name + '!');
+    renderAll();
+  });
+
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
   renderAll();
@@ -1334,5 +1488,3 @@
 </script>
 </body>
 </html>
-
-
