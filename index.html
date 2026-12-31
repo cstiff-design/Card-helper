@@ -398,6 +398,7 @@
             </label>
             <div id="ccRotCapRow" class="hidden">
               <input type="number" id="ccRotCap" value="1500" min="0" step="100" placeholder="Quarterly 5% Spend Cap ($ e.g. 1500)" style="padding:8px;font-size:0.84rem;" />
+            </div>  
             <button type="button" id="saveCustomCardBtn" class="btn-sm" style="background:#16a34a;color:#fff;text-align:center;">Save Card to Wallet</button>
           </div>
         </details>
@@ -1579,7 +1580,7 @@
         key: id,
         shortName: shortName,
         mult: 5,
-        cap: 1500,
+        cap: rotCap,
         defaultNote: '',
         calendarUrl: ''
       };
