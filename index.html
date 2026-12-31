@@ -655,7 +655,7 @@
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (saved && typeof saved === 'object') {
       state = Object.assign({}, defaultState, saved);
-      state.setupDone = true;
+      state.setupDone = saved.setupDone !== undefined ? !!saved.setupDone : true;
       state.credits = Object.assign({}, defaultCredits, saved.credits || {});
       state.toggles = Object.assign({}, defaultToggles, saved.toggles || {});
       state.qNotes = Object.assign({}, defaultQNotes, saved.qNotes || {});
