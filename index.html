@@ -397,8 +397,11 @@
               <span>Rotating 5% Quarterly Card (like Discover / Freedom Flex)</span>
             </label>
             <div id="ccRotCapRow" class="hidden">
-              <input type="number" id="ccRotCap" value="1500" min="0" step="100" placeholder="Quarterly 5% Spend Cap ($ e.g. 1500)" style="padding:8px;font-size:0.84rem;" />
-            </div>  
+              <div class="row-2">
+                <input type="number" id="ccRotCap" value="1500" min="0" step="100" placeholder="Quarterly Cap ($ e.g. 1500)" style="padding:8px;font-size:0.84rem;" />
+                <input type="text" id="ccRotUrl" placeholder="5% Calendar URL (opt.)" style="padding:8px;font-size:0.84rem;" />
+              </div>
+            </div> 
             <button type="button" id="saveCustomCardBtn" class="btn-sm" style="background:#16a34a;color:#fff;text-align:center;">Save Card to Wallet</button>
           </div>
         </details>
@@ -1265,7 +1268,7 @@
           const noteVal = state.qNotes[p.prefix] || '';
           const calUrl = card.rotatingConfig && card.rotatingConfig.calendarUrl;
           const calLink = calUrl
-            ? '<a href="' + calUrl + '" target="_blank" rel="noopener noreferrer" class="btn-sm btn-outline" style="padding:3px 8px;font-size:0.72rem;">5% Calendar ↗</a>'
+            ? '<a href="' + escHtml(calUrl) + '" target="_blank" rel="noopener noreferrer" class="btn-sm btn-outline" style="padding:3px 8px;font-size:0.72rem;">5% Calendar ↗</a>'
             : '';
 
           const qButtons = ['q1', 'q2', 'q3', 'q4'].map(q => {
@@ -1447,6 +1450,7 @@
       document.getElementById('ccIsRotating').checked = !!card.rotatingConfig;
       document.getElementById('ccRotCapRow').classList.toggle('hidden', !card.rotatingConfig);
       document.getElementById('ccRotCap').value = card.rotatingConfig ? (card.rotatingConfig.cap || 1500) : 1500;
+      document.getElementById('ccRotUrl').value = card.rotatingConfig ? (card.rotatingConfig.calendarUrl || '') : '';
 
       const saveBtn = document.getElementById('saveCustomCardBtn');
       saveBtn.dataset.editingId = editId;
@@ -1537,6 +1541,10 @@
     const freePerk = document.getElementById('ccFreePerk').value.trim();
     const isRotating = document.getElementById('ccIsRotating').checked;
     const rotCap = Math.max(0, parseFloat(document.getElementById('ccRotCap').value) || 1500);
+    let rotUrl = document.getElementById('ccRotUrl').value.trim();
+    if (rotUrl && !/^https?:\/\//i.test(rotUrl)) {
+      rotUrl = /^javascript:/i.test(rotUrl) ? '' : ('https://' + rotUrl);
+    }
 
     const unitMap = {
       vx: ['Venture Miles', 0.01, 'p-vx', ''],
@@ -1582,7 +1590,7 @@
         mult: 5,
         cap: rotCap,
         defaultNote: '',
-        calendarUrl: ''
+        calendarUrl: rotUrl
       };
       perks.unshift({ type: 'quarters', prefix: id, label: 'Quarterly 5% Activation ($' + rotCap.toLocaleString() + '/qtr cap):'  });
       if (state.qNotes[id] === undefined) state.qNotes[id] = '';
@@ -1645,6 +1653,7 @@
     document.getElementById('ccFreePerk').value = '';
     document.getElementById('ccIsRotating').checked = false;
     document.getElementById('ccRotCap').value = '1500';
+    document.getElementById('ccRotUrl').value = '';
     document.getElementById('ccRotCapRow').classList.add('hidden');
     delete saveBtn.dataset.editingId;
     saveBtn.textContent = 'Save Card to Wallet';
